@@ -1,6 +1,6 @@
 # Portfólio — Next.js
 
-Portfólio one-page convertido do design HTML original (`design-reference.html`, fonte da verdade) para Next.js App Router, fiel ao layout, aos tokens e às interações: Swarm Rebuild nos mockups, pirâmide de skills com o boneco arremessador, mascote livre que anda pela página, compare slider e avião de papel no envio.
+Portfólio one-page em Next.js (App Router) e Tailwind CSS, com pirâmide de skills montada pelo boneco, mascote que anda pela página e avião de papel no envio do formulário. O ponto de partida visual foi `design-reference.html`.
 
 ## Rodar
 
@@ -29,7 +29,7 @@ A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 ## Personalizar
 
 - `content/site.ts` — nome, foto do recibo, e-mail, redes, URL do CV (coloque `cv.pdf` em `public/`).
-- `content/projects.ts` — projetos (descrições, stacks, links, capturas).
+- `content/projects.ts` — projetos (textos, tecnologias, links, capturas em `public/projetos/`).
 - `content/skills.ts` — skills, camadas e textos.
 - `lib/i18n.tsx` — todos os textos PT/EN.
 - `public/paulo.webp` — foto do hero; `public/paulo-avatar.webp` — foto do recibo.
@@ -40,26 +40,25 @@ A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 app/layout.tsx            fonte (next/font Noto Sans), metadata, script de tema
 app/page.tsx              composição das seções (Server Component)
 app/actions/contact.ts    Server Action do formulário de contato
-app/globals.css           tokens e CSS do design portados integralmente
+app/globals.css           tema do Tailwind (tokens), estilos base e mascote
 lib/gsap.ts               registro único de plugins + 3 eases do projeto
 lib/email.ts              ponto único de integração de e-mail (Resend via fetch)
 lib/i18n.tsx              PT/EN (external store + useSyncExternalStore)
 components/sections/      uma por seção do design
-components/interactions/  swarm-rebuild, pirâmide, mascote, reveal,
-                          compare-slider e paper-plane-send*
-components/ui/            gooey-input (fornecido), ícones, sprite, toaster
+components/interactions/  pirâmide, mascote, reveal e paper-plane-send*
+components/ui/            styles.ts (classes repetidas), ícones, sprite, toaster...
 content/                  dados tipados (projetos, skills, site)
 ```
 
-\* `compare-slider` e `paper-plane-send` são equivalentes próprios dos componentes
+\* `paper-plane-send` é um equivalente próprio do componente
 Aceternity Pro (o registry exige `ACETERNITY_PRO_TOKEN`, não configurado), com o
-visual do design; podem ser trocados pelos originais depois sem mudar as seções.
+visual do design; pode ser trocado pelo original depois sem mudar as seções.
 
 ## Animações e acessibilidade
 
-- GSAP + ScrollTrigger para tudo ligado ao scroll (reveals e stack dos projetos);
+- GSAP + ScrollTrigger para tudo ligado ao scroll (entrada das seções e pilha dos projetos);
   `useGSAP` com `scope` garante a limpeza.
-- `prefers-reduced-motion`: sem scrub, fades curtos, mascote/swarm desativados.
+- `prefers-reduced-motion`: sem scrub, fades curtos, mascote parado.
 - `ScrollTrigger.refresh()` após fontes e `load`.
 - Skip link, navegação completa por teclado, `aria-live` nos status do formulário,
   labels reais, foco visível em tudo.

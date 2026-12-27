@@ -1,7 +1,9 @@
 /** Dados do site. */
 
+import type { BrandIcon } from "@/components/ui/brand-icons";
+
 export interface SocialLink {
-  mono: string;
+  icon: BrandIcon;
   label: string;
   href: string;
 }
@@ -18,8 +20,8 @@ export const SITE = {
   /** Ex.: "/cv.pdf" em /public; vazio oculta o botão. */
   cvUrl: "",
   socials: [
-    { mono: "GH", label: "GitHub", href: "https://github.com/PauloVictoSantos" },
-    { mono: "IN", label: "LinkedIn", href: "https://www.linkedin.com/in/paulovictorcs/" },
-    { mono: "@", label: "E-mail", href: "mailto:paulovictorsantosvc@gmail.com" },
+    { icon: "github", label: "GitHub", href: "https://github.com/PauloVictoSantos" },
+    { icon: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/paulovictorcs/" },
+    { icon: "gmail", label: "E-mail", href: "mailto:paulovictorsantosvc@gmail.com" },
   ] satisfies SocialLink[],
 } as const;

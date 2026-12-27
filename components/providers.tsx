@@ -20,7 +20,7 @@ function ScrollRefresh() {
 function SkipLink() {
   const { t } = useLang();
   return (
-    <a className="pf-skip" href="#conteudo">
+    <a className="fixed -top-[100px] left-4 z-[calc(var(--z-nav)+10)] rounded-full bg-ink px-5 py-3 text-sm/none font-bold text-bg transition-[top] duration-(--dur-fast) ease-standard focus-visible:top-4" href="#conteudo">
       {t("skip")}
     </a>
   );

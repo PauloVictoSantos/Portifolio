@@ -7,8 +7,15 @@ import { SITE } from "@/content/site";
 import { useLang } from "@/lib/i18n";
 import { Reveal } from "@/components/interactions/reveal";
 import { PaperPlaneSend, type SendStatus } from "@/components/interactions/paper-plane-send";
+import { container, eyebrow, grid12, label, secDesc, secTitle, section } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
+
+const FIELD = "grid gap-2";
+const FIELD_LABEL = cn(label, "text-ink-muted");
+const INPUT =
+  "w-full rounded-md border border-border-strong bg-bg px-4 py-3 text-base text-ink transition-[border-color] duration-(--dur-fast) ease-standard placeholder:text-ink-subtle hover:border-ink-muted focus-visible:border-accent-ink focus-visible:outline-offset-2";
 
 export function Contact() {
   const { t } = useLang();
@@ -55,30 +62,28 @@ export function Contact() {
   const describedBy = invalid || status === "error" ? "formNote" : undefined;
 
   return (
-    <section className="sec" id="contato">
-      <div className="container contact-grid">
-        <Reveal className="contact-copy">
-          <span className="eyebrow pf-label">{t("contact.eyebrow")}</span>
-          <h2 className="sec-title">{t("contact.title")}</h2>
-          <p className="sec-desc">{t("contact.desc")}</p>
-          <a className="contact-mail" href={`mailto:${SITE.contactEmail}`}>
-            {SITE.contactEmail}
-          </a>
+    <section className={section} id="contato">
+      <div className={cn(container, grid12, "gap-y-10")}>
+        <Reveal className="col-[1/6] max-lg:col-span-full">
+          <span className={eyebrow}>{t("contact.eyebrow")}</span>
+          <h2 className={cn(secTitle, "mt-4 mb-6")}>{t("contact.title")}</h2>
+          <p className={secDesc}>{t("contact.desc")}</p>
         </Reveal>
 
-        <Reveal className="contact-form">
+        <Reveal className="contact-form col-[7/13] grid gap-5 rounded-xl border border-border bg-surface-1 p-10 max-lg:col-span-full max-md:rounded-lg max-md:p-5">
           {/* display:contents mantém os campos como filhos diretos do grid */}
           <form
             ref={formRef}
             onSubmit={onSubmit}
             noValidate
-            style={{ display: "contents" }}
+            className="contents"
           >
-            <div className="field">
-              <label className="pf-label" htmlFor="fName">
+            <div className={FIELD}>
+              <label className={FIELD_LABEL} htmlFor="fName">
                 {t("contact.name")}
               </label>
               <input
+                className={INPUT}
                 id="fName"
                 name="name"
                 autoComplete="name"
@@ -88,11 +93,12 @@ export function Contact() {
                 aria-describedby={describedBy}
               />
             </div>
-            <div className="field">
-              <label className="pf-label" htmlFor="fEmail">
+            <div className={FIELD}>
+              <label className={FIELD_LABEL} htmlFor="fEmail">
                 {t("contact.email")}
               </label>
               <input
+                className={INPUT}
                 id="fEmail"
                 name="email"
                 type="email"
@@ -103,11 +109,12 @@ export function Contact() {
                 aria-describedby={describedBy}
               />
             </div>
-            <div className="field">
-              <label className="pf-label" htmlFor="fMsg">
+            <div className={FIELD}>
+              <label className={FIELD_LABEL} htmlFor="fMsg">
                 {t("contact.msg")}
               </label>
               <textarea
+                className={cn(INPUT, "min-h-35 resize-y")}
                 id="fMsg"
                 name="message"
                 required
@@ -123,19 +130,25 @@ export function Contact() {
               tabIndex={-1}
               autoComplete="off"
               aria-hidden="true"
-              className="pf-sr"
+              className="sr-only"
             />
             {showReceipt ? (
-              <div className="pf-receipt">
-                <Image src={SITE.authorPhoto} alt="" width={40} height={40} />
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2 px-4 py-3">
+                <Image
+                  src={SITE.authorPhoto}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="size-10 rounded-full bg-surface-3 object-cover object-top"
+                />
                 <div>
-                  <b>{SITE.author}</b>
-                  <small>{t("contact.receipt")}</small>
+                  <b className="text-sm">{SITE.author}</b>
+                  <small className="block text-xs font-medium text-ink-muted">{t("contact.receipt")}</small>
                 </div>
               </div>
             ) : null}
-            <div className="form-row">
-              <p className="form-note" id="formNote" aria-live="polite" role="status">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="text-[13px]/4.5 font-medium text-ink-muted" id="formNote" aria-live="polite" role="status">
                 {note}
               </p>
               <PaperPlaneSend

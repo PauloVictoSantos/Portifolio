@@ -2,16 +2,18 @@
 
 import { SITE } from "@/content/site";
 import { useLang } from "@/lib/i18n";
+import { container, label } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
 
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="foot">
-      <div className="container">
-        <span className="pf-label">
+    <footer className="foot border-t border-border pt-10 pb-24 text-ink-subtle">
+      <div className={cn(container, "flex flex-wrap justify-between gap-4")}>
+        <span className={label}>
           © 2026 {SITE.author} · <span>{t("foot.made")}</span>
         </span>
-        <a className="pf-label" href="#inicio">
+        <a className={cn(label, "text-ink-muted")} href="#inicio">
           {t("foot.top")}
         </a>
       </div>
