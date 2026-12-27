@@ -132,7 +132,8 @@ for (const [title, reply] of [
     await balloonIsClear(page);
     await page.clock.runFor(6000);
     const { states } = await log(page);
-    expect(states.slice(-3)).toEqual(expect.arrayContaining(["carry", "sad", "idle"]));
+    const from = states.indexOf("carry");
+    expect(states.slice(from, from + 3)).toEqual(["carry", "sad", "idle"]);
     expect(states).not.toContain("celebrate");
     expect(states).not.toContain("deliver");
     expect(await typed(page)).toEqual(TEXT);

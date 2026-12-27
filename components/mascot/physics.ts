@@ -27,7 +27,9 @@ export const CONFIG = {
   fadeMs: 120,
   strollMinMs: 1200,
   strollMaxMs: 3000,
-  strollMax: 220,
+  restMs: 5000,
+  /** No ritmo de passeio dá menos de 5 s sem parar. */
+  strollMax: 420,
   /** Parado (celular e movimento reduzido): largura do canto em que ele pode ficar. */
   cornerReach: 96,
   cornerGap: 8,
@@ -39,6 +41,21 @@ export const CONFIG = {
   cheerMs: 1200,
   waveMs: 900,
   talkMs: 4000,
+  /** Antes de montar a pirâmide, só o tempo de ler a fala. */
+  askMs: 1600,
+  hopMs: 360,
+  gestureMs: 2000,
+  dizzyMs: 2000,
+  dizzyClicks: 5,
+  dizzyWindowMs: 3000,
+  greetMs: 1200,
+  speechGapMs: 20000,
+  sleepMs: 30000,
+  /** Os olhos acompanham o cursor a esta distância. */
+  eyeReach: 120,
+  hitArea: 44,
+  /** Sobre um texto ou botão: até aqui sai correndo; mais longe, reaparece no lugar livre. */
+  fleeMax: 16,
   /** Envio que passa disso ganha a fala de espera. */
   slowMs: 4000,
   flyMs: 1200,

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { next, type MascotEvent, type MascotState } from "../components/mascot/logic.ts";
 import { airStep, arc, CONFIG, freeSpans, launch, pickCorner, pickSpot, placeBalloon, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
+import { CLICKS, pickClick, SPEECH, type SpeechKey } from "../components/mascot/speech.ts";
 
 const VIEW = { w: 1366, h: 768, top: 76 };
 const SIZE = { w: CONFIG.width, h: CONFIG.height };
@@ -140,6 +141,8 @@ test("U8: escondido, só o evento de mostrar muda o estado", () => {
     { type: "sent" },
     { type: "failed" },
     { type: "delivered" },
+    { type: "sleep" },
+    { type: "wake" },
   ];
   for (const event of others) assert.equal(next("hidden", event), "hidden", event.type);
   assert.equal(next("hidden", { type: "show" }), "idle");
@@ -208,4 +211,33 @@ test("balão: dentro da tela, fora das zonas, ou nenhum", () => {
   const side = placeBalloon({ x: 700, y: 768 }, SIZE, box, VIEW, [text])!;
   assert.ok(side.y >= 715 || side.y + box.h <= 660);
   assert.equal(placeBalloon({ x: 700, y: 768 }, SIZE, box, VIEW, [{ l: 0, r: 1366, t: 76, b: 768 }]), null);
+});
+
+test("U13: duas falas de clique seguidas nunca são iguais", () => {
+  let previous: SpeechKey | null = null;
+  const seen = new Set<SpeechKey>();
+  for (let i = 0; i < 2000; i++) {
+    const now = pickClick(previous, Math.random());
+    assert.notEqual(now, previous);
+    seen.add((previous = now));
+  }
+  assert.equal(seen.size, CLICKS.length);
+  for (const edge of [0, 0.999999, 1]) assert.ok(CLICKS.includes(pickClick("click1", edge) as (typeof CLICKS)[number]));
+});
+
+test("U14: toda fala tem PT e EN, com até 8 palavras", () => {
+  for (const [key, text] of Object.entries(SPEECH))
+    for (const lang of ["pt", "en"] as const) {
+      const words = text[lang].trim().split(/\s+/);
+      assert.ok(text[lang].trim().length > 0 && words.length <= 8, `${key} ${lang}: ${words.length}`);
+    }
+});
+
+test("sono: só parado, e o clique vence fala automática e montagem", () => {
+  assert.equal(next("idle", { type: "sleep" }), "sleep");
+  for (const s of ["walk", "watch", "carry", "build", "talk"] as const) assert.equal(next(s, { type: "sleep" }), s);
+  assert.equal(next("sleep", { type: "wake" }), "idle");
+  assert.equal(next("sleep", { type: "scroll", speed: 9000 }), "glide");
+  for (const s of ["build", "wave", "sleep"] as const) assert.equal(next(s, { type: "poke" }), "talk");
+  for (const s of ["watch", "point", "fall"] as const) assert.equal(next(s, { type: "poke" }), s);
 });

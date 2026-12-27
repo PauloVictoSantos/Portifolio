@@ -18,6 +18,7 @@ export type MascotState =
   | "celebrate"
   | "sad"
   | "build"
+  | "sleep"
   | "hidden";
 
 export type MascotEvent =
@@ -41,6 +42,8 @@ export type MascotEvent =
   | { type: "wave" }
   | { type: "talk" }
   | { type: "poke" }
+  | { type: "sleep" }
+  | { type: "wake" }
   /** Fim da pose com duração marcada. */
   | { type: "poseDone" }
   | { type: "send" }
@@ -65,8 +68,12 @@ const RANK: Record<MascotState, number> = {
   wave: 7,
   talk: 7,
   walk: 8,
+  sleep: 8,
   idle: 8,
 };
+
+/** O clique nele vence a montagem e as falas automáticas. */
+const POKE_RANK = 5;
 
 export const isSending = (state: MascotState) => RANK[state] === 2;
 const isAirborne = (state: MascotState) => RANK[state] === 3;
@@ -113,7 +120,11 @@ export function next(state: MascotState, event: MascotEvent): MascotState {
     case "talk":
       return enter(event.type);
     case "poke":
-      return enter("talk");
+      return RANK[state] > POKE_RANK ? "talk" : state;
+    case "sleep":
+      return state === "idle" ? "sleep" : state;
+    case "wake":
+      return state === "sleep" ? "idle" : state;
     case "poseDone":
       return POSES.includes(state) ? "idle" : state;
     // o resultado do envio só espera o pouso

@@ -1,9 +1,21 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Como se a pessoa já tivesse visto todas as falas automáticas: os testes de movimento não dependem delas. */
+export const quiet = (page: Page) =>
+  page.addInitScript(() => {
+    try {
+      localStorage.setItem("pf-met", "1");
+      for (const key of ["pf-visit", "pf-pointed", "pf-said-skills", "pf-said-contact"]) sessionStorage.setItem(key, "1");
+    } catch {
+      /* teste com armazenamento bloqueado */
+    }
+  });
+
 /** Abre a página com o relógio controlado e espera o mascote entrar. */
-export async function open(page: Page, url = "/") {
+export async function open(page: Page, { talkative = false } = {}) {
+  if (!talkative) await quiet(page);
   await page.clock.install();
-  await page.goto(url);
+  await page.goto("/");
   await expect
     .poll(async () => {
       await page.clock.runFor(100);
@@ -35,7 +47,8 @@ export const probe = (page: Page) =>
     const el = document.querySelector<HTMLElement>(".walker.mascot")!;
     const body = el.querySelector("svg")!.getBoundingClientRect();
     const x = (body.left + body.right) / 2;
-    const feet = body.bottom;
+    // sentado (no rodapé ou dormindo), as pernas saem da linha de propósito: vale onde ele senta
+    const feet = el.dataset.mascotPose === "rest" || el.dataset.mascotState === "sleep" ? el.getBoundingClientRect().bottom : body.bottom;
     const gone = el.classList.contains("is-gone");
     const floors = [...document.querySelectorAll<HTMLElement>("[data-mascot-surface]")]
       .map((s) => ({ s, r: s.getBoundingClientRect() }))
@@ -61,3 +74,13 @@ export const probe = (page: Page) =>
   });
 
 export const STANDING = ["idle", "walk", "land"];
+
+/** Avança o relógio até ele terminar o passeio e ficar parado. */
+export async function untilIdle(page: Page) {
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(100);
+      return page.locator(".walker.mascot").getAttribute("data-mascot-state");
+    }, { intervals: [10] })
+    .toBe("idle");
+}

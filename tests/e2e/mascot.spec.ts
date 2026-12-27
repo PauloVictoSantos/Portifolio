@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, probe, scrollTo, STANDING } from "./helpers.ts";
+import { open, probe, quiet, scrollTo, STANDING } from "./helpers.ts";
 
 test("N1: do topo ao fim de uma vez, no chão em até 300 ms", async ({ page }) => {
   await open(page);
@@ -15,6 +15,7 @@ test("N1: do topo ao fim de uma vez, no chão em até 300 ms", async ({ page }) 
 });
 
 test("rolagem rápida: plana dentro da tela e pousa quando a rolagem para", async ({ page }) => {
+  await quiet(page);
   await page.goto("/");
   await expect(page.locator(".walker.mascot")).toHaveAttribute("data-mascot-state", /idle|walk/);
   // navegador zerado compila efeitos na primeira passada e trava a página; aquece antes de medir
@@ -102,7 +103,12 @@ for (const width of [768, 1366, 1920])
         // 1 s e 2,5 s depois: o conteúdo que entra animado já assentou
         for (const wait of [1000, 1500]) {
           await page.clock.runFor(wait);
-          const now = await probe(page);
+          let now = await probe(page);
+          // trocando de lugar por conta própria: no ar vale a pose de queda, e ele pousa logo
+          if (["fall", "jump"].includes(now.state!)) {
+            await page.clock.runFor(700);
+            now = await probe(page);
+          }
           if (now.gone) continue;
           shown++;
           const ok = STANDING.includes(now.state!) && now.gap <= 2 && now.navOk && !now.overImage;
@@ -123,23 +129,33 @@ test("Skills: monta a pirâmide e volta ao chão", async ({ page }) => {
   expect(await page.locator(".pf-cube:disabled").count()).toBe(0);
   const now = await probe(page);
   expect(now.gap).toBeLessThanOrEqual(2);
-  expect(STANDING).toContain(now.state);
+  expect([...STANDING, "sleep"]).toContain(now.state); // 30 s sem ninguém mexer: pode ter dormido
   expect(now.gone).toBe(false);
 });
 
-test("parado: nenhum quadro agendado depois da volta curta", async ({ page }) => {
-  await page.addInitScript(() => {
-    const real = window.requestAnimationFrame.bind(window);
-    (window as unknown as { frames: number }).frames = 0;
-    window.requestAnimationFrame = (fn) => {
-      (window as unknown as { frames: number }).frames++;
-      return real(fn);
-    };
-  });
+test("passeia sozinho com pausas: anda bastante, descansa e nunca passa de 5 s sem parar", async ({ page }) => {
   await open(page);
-  await page.clock.runFor(10_000);
-  const count = () => page.evaluate(() => (window as unknown as { frames: number }).frames);
-  const before = await count();
-  await page.clock.runFor(3000);
-  expect((await count()) - before).toBe(0);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.mouse.move(8, 300); // o salto do relógio o fez dormir
+  let moving = 0;
+  let streak = 0;
+  let longest = 0;
+  let distance = 0;
+  let last: number | null = null;
+  for (let i = 0; i < 125; i++) {
+    await page.clock.runFor(200);
+    const { state, x } = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(".walker.mascot")!;
+      return { state: el.dataset.mascotState!, x: el.getBoundingClientRect().left };
+    });
+    streak = state === "walk" ? streak + 1 : 0;
+    longest = Math.max(longest, streak);
+    if (state === "walk") moving++;
+    if (last !== null) distance += Math.abs(x - last);
+    last = x;
+  }
+  expect(moving / 125).toBeGreaterThan(0.2);
+  expect(moving / 125).toBeLessThan(0.85); // também descansa
+  expect(longest * 200).toBeLessThanOrEqual(5000);
+  expect(distance).toBeGreaterThan(400);
 });

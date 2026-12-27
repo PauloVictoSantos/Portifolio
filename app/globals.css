@@ -205,6 +205,34 @@
   .pf-sprite.is-sad .arm-f{transform:rotate(-8deg) translateY(1.4px)}
   .pf-sprite.is-sad .smile{display:none}
   .pf-sprite.is-sad :is(.frown,.crumple){display:inline}
+  /* personalidade: sono, tontura, óculos, lanterna, olhar */
+  .pf-sprite :is(.lid,.daze,.yawn,.shades,.lantern){display:none}
+  .pf-sprite :is(.lid,.daze){fill:none;stroke:var(--gray-900);stroke-width:.9;stroke-linecap:round}
+  .pf-sprite .yawn{fill:var(--gray-900)}
+  .pf-sprite .shades{fill:var(--gray-900);stroke:var(--gray-900);stroke-width:.8}
+  .pf-sprite .lantern rect{fill:var(--gray-600);stroke:var(--ink);stroke-width:.6}
+  .pf-sprite .beam{fill:var(--purple-300);opacity:.65}
+  .pf-sprite .eye{translate:var(--ex,0) var(--ey,0)}
+  .pf-sprite.is-sleeping{translate:0 22%}
+  .pf-sprite.is-sleeping .leg-l{transform:rotate(-74deg)}
+  .pf-sprite.is-sleeping .leg-r{transform:rotate(-86deg)}
+  .pf-sprite.is-sleeping .head{transform:rotate(13deg) translateY(.6px)}
+  .pf-sprite.is-sleeping :is(.limb){transition-duration:.6s}
+  .pf-sprite.is-sleeping :is(.eye,.smile){display:none}
+  .pf-sprite.is-sleeping .lid{display:inline}
+  .pf-sprite.is-sleeping .yawn{display:inline;animation:pf-yawn .8s ease-in-out both}
+  .pf-sprite.is-dizzy .eye{display:none}
+  .pf-sprite.is-dizzy .daze{display:inline}
+  .pf-sprite.is-dizzy .head{animation:pf-dizzy .5s ease-in-out 4}
+  .pf-sprite.has-shades .shades{display:inline}
+  .pf-sprite.has-lantern .lantern{display:inline}
+  .pf-sprite.has-lantern .arm-f{transform:rotate(-78deg) translateY(2px)}
+  .pf-sprite.is-looking .head{transform:scaleX(var(--turn,1)) rotate(var(--tilt,0deg))}
+  .pf-sprite.is-swinging .leg-l{animation:pf-legs .8s ease-in-out 3 alternate}
+  .pf-sprite.is-swinging .leg-r{animation:pf-legs .8s ease-in-out 3 alternate-reverse}
+  .mascot-hit{position:absolute;left:50%;bottom:0;translate:-50% 0;width:100%;height:100%}
+  .mascot.is-pokable .mascot-hit{pointer-events:auto;cursor:pointer}
+  .mascot-balloon.is-open a[href]{pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
   .pf-sprite.is-waving .arm-f{animation:pf-wave .3s ease-in-out 3}
   .mascot .confetti{position:absolute;left:50%;top:0;width:5px;height:7px;background:var(--accent-ink);opacity:0}
   .mascot .confetti:nth-child(3n){background:var(--ink)}
@@ -229,6 +257,9 @@
 @keyframes pf-land{0%{scale:1}35%{scale:1.15 .85}70%{scale:.97 1.05}100%{scale:1}}
 @keyframes pf-tap{0%,60%,100%{transform:rotate(-6deg)}30%{transform:rotate(-20deg) translateY(-1px)}}
 @keyframes pf-cheer{0%{translate:0 0;scale:1.08 .9}15%{scale:.92 1.1}50%{translate:0 -38%;scale:1}90%{translate:0 0;scale:1}100%{translate:0 0;scale:1.08 .9}}
+@keyframes pf-yawn{0%{opacity:0}25%,70%{opacity:1}100%{opacity:0}}
+@keyframes pf-dizzy{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(12deg)}}
+@keyframes pf-legs{from{transform:rotate(-34deg)}to{transform:rotate(-8deg)}}
 @keyframes pf-wave{0%,100%{transform:rotate(-85deg) translateY(4px)}50%{transform:rotate(-128deg) translateY(4px)}}
 @keyframes pf-confetti{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--cr))}}
 @keyframes pf-bob{from{transform:translateY(0)}to{transform:translateY(-.8px)}}

@@ -21,12 +21,20 @@ export function Sprite({ width = 42, height = 48 }: { width?: number; height?: n
           <circle className="face" cx="14" cy="8.6" r="6.6" />
           <path className="hair" d="M7.5 8.6C7.3 4 10.6 1.8 14.2 1.8c3.9 0 6.6 2.4 6.4 6-2.2-1.3-5.3-1.7-8.2-1.1-1.9.4-3.4 1-4.9 1.9z" />
           <circle className="eye" cx="17.4" cy="9.2" r="1" />
+          <path className="lid" d="M16.2 9.2q1.2.9 2.4 0" />
+          <path className="daze" d="M16.2 8l2.4 2.4M18.6 8l-2.4 2.4" />
           <path className="smile" d="M15.8 12.2q1.3 1 2.6 0" />
+          <ellipse className="yawn" cx="17" cy="12.4" rx="1.1" ry="1.5" />
+          <path className="shades" d="M8.2 8.2h6.6M14.6 7.6h6v1.8q0 1.6-1.6 1.6h-2.8q-1.6 0-1.6-1.6z" />
           <path className="frown" d="M15.8 12.9q1.3-1 2.6 0" />
         </g>
         <g className="limb arm arm-f">
           <line x1="14" y1="16" x2="14" y2="21.5" />
           <path className="crumple" d="M10.4 23.2l1.2-2.4 2.6.5 2.2-1 1.4 2.6-.6 2.8-2.7 1.2-2.6-.4-1.8-1.4z M12 22.6l2.2 1.3 1.8-1.7 M12.8 25.2l1.4-1.3" />
+          <g className="lantern">
+            <path className="beam" d="M12.6 27.6h2.8l3.4 9.4h-9.6z" />
+            <rect x="12.4" y="22" width="3.2" height="5.6" rx=".8" />
+          </g>
           <circle className="hand" cx="14" cy="23" r="1.7" />
         </g>
         <g className="mail">

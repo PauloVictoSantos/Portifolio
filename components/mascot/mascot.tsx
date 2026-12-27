@@ -13,7 +13,7 @@ import { getPyramid, type StagePose } from "@/lib/stage-link";
 import { useMedia } from "@/lib/use-media";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { isSending, next, type MascotEvent, type MascotState } from "./logic.ts";
-import { SPEECH, type SpeechKey } from "./speech.ts";
+import { LINKED, pickClick, SPEECH, type SpeechKey } from "./speech.ts";
 import {
   airStep,
   arc,
@@ -39,13 +39,42 @@ interface PageSurface extends Surface {
 
 /** Texto, links, botões, campos e imagens de projeto: o corpo não fica por cima. */
 const ZONES =
-  "main :is(a,button,input,textarea,label,h1,h2,h3,h4,p,dt,dd,li,small,span,svg[role=img],.pf-project img), .foot :is(a,span), #navMenu :is(a,button)";
+  "main :is(a,button,input,textarea,label,h1,h2,h3,h4,p,dt,dd,li,small,span,b,[data-sw~=t],svg[role=img],.pf-project img), .foot :is(a,span), #navMenu :is(a,button)";
 const FIELD = "input,textarea,select,[contenteditable=true]";
-const TEXT = "h1,h2,h3,h4,p,dt,dd,li,small,span";
+const TEXT = "h1,h2,h3,h4,p,dt,dd,li,small,span,b,[data-sw~=t]";
 const FORM = ".contact-form";
 const FORM_FIELD = `${FORM} :is(input:not([name=company]),textarea)`;
 /** Estados com os pés em um piso: acompanham a superfície. */
-const GROUNDED = new Set<MascotState>(["idle", "walk", "land", "watch", "point", "wave", "talk", "carry", "celebrate", "sad"]);
+const GROUNDED = new Set<MascotState>(["idle", "walk", "land", "watch", "point", "wave", "talk", "sleep", "carry", "celebrate", "sad"]);
+/** Estados em que o corpo aceita clique. No ar ou no envio, tudo passa por ele. */
+const POKABLE = new Set<MascotState>(["idle", "walk", "talk", "wave", "point", "sleep"]);
+/** Gestos curtos por cima de um estado: qualquer mudança de estado encerra. */
+const GESTURE_CLASS = {
+  lantern: "has-lantern",
+  shades: "has-shades",
+  look: "is-looking",
+  dizzy: "is-dizzy",
+  rest: "is-sitting is-swinging",
+} as const;
+type Gesture = keyof typeof GESTURE_CLASS;
+
+type Store = "localStorage" | "sessionStorage";
+/** Usada quando o navegador bloqueia o armazenamento: vale só enquanto a página está aberta. */
+const memory = new Map<string, string>();
+function recall(store: Store, key: string): string | null {
+  try {
+    return window[store].getItem(key);
+  } catch {
+    return memory.get(key) ?? null;
+  }
+}
+function remember(store: Store, key: string, value: string) {
+  try {
+    window[store].setItem(key, value);
+  } catch {
+    memory.set(key, value);
+  }
+}
 /** Estados que precisam do loop. As outras poses são animadas só em CSS. */
 const MOVING = new Set<MascotState>(["walk", "jump", "fall", "glide", "land", "deliver"]);
 /** Poses com fim marcado. */
@@ -78,11 +107,13 @@ const STATE_CLASS: Partial<Record<MascotState, string>> = {
   celebrate: "is-cheering",
   sad: "is-sad",
   wave: "is-waving",
+  sleep: "is-sleeping",
 };
 
 export function Mascot() {
   const elRef = useRef<HTMLDivElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
+  const hitRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const small = useMedia("(max-width: 767.98px)");
   /** Sem andar nem planar: fica em um canto livre e só troca de lugar com opacidade. */
@@ -91,9 +122,12 @@ export function Mascot() {
   useEffect(() => {
     const el = elRef.current;
     const balloon = balloonRef.current;
+    const words = balloon?.querySelector("span");
+    const link = balloon?.querySelector("a");
+    const hit = hitRef.current;
     const sp = el?.querySelector<SVGSVGElement>(".pf-sprite");
     const nav = document.getElementById("nav");
-    if (!el || !balloon || !sp || !nav) return;
+    if (!el || !balloon || !words || !link || !hit || !sp || !nav) return;
 
     const stage = document.getElementById("stage");
     const stageWrap = document.getElementById("stageWrap");
@@ -111,11 +145,12 @@ export function Mascot() {
     let onArrive: (() => void) | null = null;
     let speed: number = CONFIG.walkSpeed;
     let away = true;
-    let strolls = 0;
 
     let size = { w: CONFIG.width as number, h: CONFIG.height as number };
     let view: View = { w: 0, h: 0, top: 0 };
     let zones: Rect[] = [];
+    /** Textos dentro de ilustrações: ele pode ficar perto, mas o balão não os cobre. */
+    let drawn: Rect[] = [];
 
     let raf = 0;
     let last = 0;
@@ -148,6 +183,20 @@ export function Mascot() {
     let poseT = 0;
     let slowT = 0;
     let speechT = 0;
+
+    let gesture: Gesture | null = null;
+    let gestureT = 0;
+    /** Card sob o mouse. */
+    let hovered: Element | null = null;
+    let eyesBusy = false;
+    let lastClick: SpeechKey | null = null;
+    let clicks: number[] = [];
+    let lastActive = performance.now();
+    let greetT = 0;
+    let sleepT = 0;
+    let changeT = 0;
+    let lang = document.documentElement.lang;
+    let theme = document.documentElement.dataset.theme;
     let debug: ReturnType<typeof import("./mascot-debug.ts").createMascotDebug> | null = null;
 
     /* ---------- leitura da página ---------- */
@@ -187,17 +236,19 @@ export function Mascot() {
     function readZones() {
       zonesAt = performance.now();
       zones = [];
+      drawn = [];
       const range = document.createRange();
       for (const node of document.querySelectorAll<HTMLElement>(ZONES)) {
         const outer = node.getBoundingClientRect();
         if (!outer.width || outer.bottom <= 0 || outer.top >= view.h) continue;
-        if (node.closest("[aria-hidden=true], .sr-only, #stage")) continue;
+        if (node.closest(".sr-only")) continue;
         let r = outer;
         if (node.matches(TEXT)) {
           range.selectNodeContents(node);
           r = range.getBoundingClientRect();
         }
-        zones.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
+        const list = node.closest("[aria-hidden=true], #stage") ? drawn : zones;
+        list.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
       }
     }
 
@@ -218,6 +269,7 @@ export function Mascot() {
     function send(event: MascotEvent) {
       const to = next(state, event);
       if (to === state) return;
+      endGesture();
       const from = STATE_CLASS[state];
       if (from) sp!.classList.remove(...from.split(" "));
       sp!.classList.remove("is-running", "is-sitting", "is-gliding");
@@ -240,11 +292,13 @@ export function Mascot() {
       if (state === "deliver") takeOff();
       if (state === "celebrate") say("sent");
       if (state === "sad") say("failed");
+      updateHit();
       wake();
     }
 
     function endPose() {
       target = null;
+      if (state === "talk") hush();
       send({ type: "poseDone" });
       settle();
     }
@@ -254,6 +308,17 @@ export function Mascot() {
       if (away === !visible) return;
       away = !visible;
       el!.classList.toggle("is-gone", away);
+      updateHit();
+    }
+
+    /** Área de clique: 44 px quando não invade nada; senão, só o corpo. */
+    function updateHit() {
+      const w = Math.max(size.w, CONFIG.hitArea);
+      const h = Math.max(size.h, CONFIG.hitArea);
+      const free = !zones.some((z) => z.l < body.x + w / 2 && z.r > body.x - w / 2 && z.t < body.y && z.b > body.y - h);
+      hit!.style.width = `${free ? w : size.w}px`;
+      hit!.style.height = `${free ? h : size.h}px`;
+      el!.classList.toggle("is-pokable", !away && !scrolling && POKABLE.has(state));
     }
 
     /** Sem lugar agora: some até a página parar em outro ponto. */
@@ -289,7 +354,7 @@ export function Mascot() {
     }
 
     /** Escolhe o novo chão e cai nele. Longe demais, recomeça 160 px acima: nunca cai a página inteira. */
-    function dropTo(target?: { el: HTMLElement; x: number }) {
+    function dropTo(target?: { el: HTMLElement | null; x: number }) {
       if (state === "hidden") return;
       if (keyboard && !isSending(state)) return vanish();
       if (still || isSending(state)) return place();
@@ -298,7 +363,7 @@ export function Mascot() {
       if (target) {
         floor = target.el;
         x = target.x;
-        y = surfaceOf(target.el).t;
+        y = target.el ? surfaceOf(target.el).t : view.h;
       } else {
         const spot = pickSpot(readSurfaces(), body.x, view, size, zones);
         if (!spot) return vanish();
@@ -325,20 +390,27 @@ export function Mascot() {
       const work = workSpot();
       if (work) {
         const pyramid = getPyramid();
-        if (pyramid && (still || (floor === work.el && !away))) return startBuild(pyramid.play);
+        if (pyramid && (still || (floor === work.el && !away))) {
+          if (still && away) place();
+          return sayOnce("skills", CONFIG.askMs) ? undefined : startBuild(pyramid.play);
+        }
         return dropTo(work);
       }
       const y = away || keyboard ? null : floorY();
-      if (y === null || still) return dropTo();
+      if (still) {
+        dropTo();
+        arrive();
+        return;
+      }
+      if (y === null) return dropTo();
       const x = nearestX(spansHere(y), body.x);
-      if (x === null || Math.abs(x - body.x) > CONFIG.strollMax) return dropTo();
-      if (Math.abs(x - body.x) > 0.5) return walkTo(x);
+      if (x === null || Math.abs(x - body.x) > CONFIG.fleeMax) return dropTo();
+      if (Math.abs(x - body.x) > 0.5) return walkTo(x, undefined, true);
       window.clearTimeout(strollT);
-      if (strolls > 0 && !speech)
-        strollT = window.setTimeout(
-          stroll,
-          CONFIG.strollMinMs + Math.random() * (CONFIG.strollMaxMs - CONFIG.strollMinMs),
-        );
+      updateHit();
+      if (arrive() || gesture) return;
+      if (floor?.matches(".foot")) return makeGesture("rest", CONFIG.restMs, stroll);
+      strollT = window.setTimeout(stroll, CONFIG.strollMinMs + Math.random() * (CONFIG.strollMaxMs - CONFIG.strollMinMs));
     }
 
     function walkTo(x: number, then?: () => void, run = false) {
@@ -358,20 +430,229 @@ export function Mascot() {
     }
 
     /** Só abre se couber na tela sem cobrir nada; o aviso que vale é sempre o do formulário. */
-    function say(key: SpeechKey) {
+    function say(key: SpeechKey, high = state === "carry" || state === "celebrate"): boolean {
       hush();
-      if (away) return;
-      balloon!.textContent = SPEECH[key][document.documentElement.lang.startsWith("en") ? "en" : "pt"];
+      if (away) return false;
+      const text = SPEECH[key][document.documentElement.lang.startsWith("en") ? "en" : "pt"];
+      const linked = LINKED.has(key);
+      words!.textContent = linked ? "" : text;
+      link!.textContent = linked ? text : "";
       const box = { w: balloon!.offsetWidth, h: balloon!.offsetHeight };
       readZones();
       // a carta e os pulos passam da cabeça: o balão sobe junto
-      const tall = state === "carry" || state === "celebrate" ? { ...size, h: size.h * 1.45 } : size;
-      const at = placeBalloon(body, tall, box, view, zones);
-      if (!at) return;
+      const tall = high ? { ...size, h: size.h * 1.45 } : size;
+      const at = placeBalloon(body, tall, box, view, [...zones, ...drawn]);
+      if (!at) return false;
       speech = { dx: at.x - body.x, dy: at.y - body.y };
       balloon!.classList.add("is-open");
       speechT = window.setTimeout(hush, CONFIG.talkMs);
       draw(performance.now());
+      return true;
+    }
+
+    /** Fechado pela pessoa: ele também para de falar. */
+    function dismiss() {
+      hush();
+      if (state === "talk" && gesture !== "dizzy") endPose();
+    }
+
+    /* ---------- personalidade ---------- */
+
+    function endGesture() {
+      window.clearTimeout(gestureT);
+      if (!gesture) return;
+      sp!.classList.remove(...GESTURE_CLASS[gesture].split(" "));
+      gesture = null;
+      delete el!.dataset.mascotPose;
+    }
+
+    function makeGesture(name: Gesture, ms?: number, then: () => void = settle) {
+      endGesture();
+      window.clearTimeout(strollT);
+      gesture = name;
+      sp!.classList.add(...GESTURE_CLASS[name].split(" "));
+      el!.dataset.mascotPose = name;
+      if (reduced) el!.animate([{ opacity: 0 }, { opacity: 1 }], CONFIG.fadeMs);
+      if (ms)
+        gestureT = window.setTimeout(() => {
+          endGesture();
+          then();
+        }, ms);
+    }
+
+    /** Quieto e com a pessoa sem digitar, selecionar nem rolar: pode reagir por conta própria. */
+    const calm = () =>
+      (state === "idle" || state === "walk") &&
+      !away &&
+      !scrolling &&
+      !keyboard &&
+      !activeField() &&
+      (getSelection()?.isCollapsed ?? true);
+
+    /** Para onde está, sem começar outra coisa. */
+    function halt() {
+      send({ type: "arrived" });
+      window.clearTimeout(strollT);
+    }
+
+    const spokeLately = () => Date.now() - Number(recall("sessionStorage", "pf-said-at") ?? 0) < CONFIG.speechGapMs;
+
+    function talk(key: SpeechKey, event: "talk" | "poke", ms: number = CONFIG.talkMs): boolean {
+      halt();
+      // sem lugar para o balão: a fala automática nem começa; o clique vira só um pulo
+      const open = say(key, event === "poke");
+      if (!open && event === "talk") return false;
+      send({ type: event });
+      if (state !== "talk") return false;
+      if (open) say(key, event === "poke");
+      window.clearTimeout(poseT);
+      poseT = window.setTimeout(endPose, open ? ms : CONFIG.hopMs);
+      return true;
+    }
+
+    /** Fala automática: uma por seção em cada visita, com intervalo mínimo entre elas. */
+    function sayOnce(key: SpeechKey, ms?: number): boolean {
+      if (!calm() || recall("sessionStorage", `pf-said-${key}`) || spokeLately()) return false;
+      if (!talk(key, "talk", ms)) return false;
+      remember("sessionStorage", `pf-said-${key}`, "1");
+      remember("sessionStorage", "pf-said-at", String(Date.now()));
+      return true;
+    }
+
+    /** Chegou em uma seção: aponta o primeiro projeto, ou oferece ajuda no contato. */
+    function arrive(): boolean {
+      if (small || !calm() || speech) return false;
+      const middle = view.h / 2;
+      const inside = (id: string) => {
+        const r = document.getElementById(id)?.getBoundingClientRect();
+        return !!r && r.top <= middle && r.bottom >= middle;
+      };
+      if (inside("contato")) return sayOnce("contact");
+      const card = document.querySelector<HTMLElement>("#projetos .stack__card");
+      if (!card || !inside("projetos") || recall("sessionStorage", "pf-pointed")) return false;
+      const r = card.getBoundingClientRect();
+      if (r.top > view.h - size.h || r.bottom < view.top || !isFront(card)) return false;
+      halt();
+      send({ type: "point" });
+      if (state !== "point") return false;
+      remember("sessionStorage", "pf-pointed", "1");
+      aim(card);
+      if (!spokeLately() && say("projects")) remember("sessionStorage", "pf-said-at", String(Date.now()));
+      return true;
+    }
+
+    /** Primeira visita: acena e convida. Em outra visita, só um aceno. Ao recarregar, nada. */
+    function greet() {
+      if (small || recall("sessionStorage", "pf-visit") || !calm()) return;
+      halt();
+      send({ type: "wave" });
+      if (state !== "wave") return;
+      remember("sessionStorage", "pf-visit", "1");
+      if (recall("localStorage", "pf-met")) return;
+      remember("localStorage", "pf-met", "1");
+      if (say("hello")) remember("sessionStorage", "pf-said-at", String(Date.now()));
+    }
+
+    /** Clique nele: pula e fala. Cinco seguidos e fica tonto. */
+    function poke() {
+      if (gesture === "dizzy") return;
+      const now = performance.now();
+      clicks = [...clicks.filter((t) => now - t < CONFIG.dizzyWindowMs), now];
+      if (clicks.length >= CONFIG.dizzyClicks) {
+        clicks = [];
+        if (!talk("dizzy", "poke", CONFIG.dizzyMs)) return;
+        window.clearTimeout(poseT);
+        poseT = window.setTimeout(endPose, CONFIG.dizzyMs);
+        makeGesture("dizzy");
+        return;
+      }
+      lastClick = pickClick(lastClick, Math.random());
+      if (!talk(lastClick, "poke") || reduced) return;
+      sp!.animate(
+        [
+          { translate: "0 0", scale: "1.08 .9" },
+          { translate: "0 -38%", scale: ".95 1.05", offset: 0.45 },
+          { translate: "0 0", scale: "1.08 .9", offset: 0.9 },
+          { translate: "0 0", scale: "1 1" },
+        ],
+        { duration: CONFIG.hopMs, easing: "ease-out" },
+      );
+    }
+
+    /** Vira só a cabeça para um elemento. */
+    function look(at: Element, ms?: number) {
+      if (state !== "idle" || away || small || (gesture && gesture !== "look")) return;
+      const r = at.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - body.x;
+      const dy = r.top + r.height / 2 - (body.y - size.h * 0.7);
+      const tilt = Math.max(-18, Math.min(18, (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI));
+      sp!.style.setProperty("--turn", dx * face < 0 ? "-1" : "1");
+      sp!.style.setProperty("--tilt", `${Math.round(tilt)}deg`);
+      makeGesture("look", ms);
+    }
+
+    /** Tema e idioma: reage depois do clique, para o próprio clique não fechar o balão. */
+    function onChange() {
+      onLayout();
+      window.clearTimeout(changeT);
+      changeT = window.setTimeout(() => {
+        const root = document.documentElement;
+        const newLang = root.lang !== lang;
+        const newTheme = root.dataset.theme !== theme;
+        lang = root.lang;
+        theme = root.dataset.theme;
+        if (small || (!newLang && !newTheme)) return;
+        if (newLang) hush();
+        if (newLang && state === "wave") send({ type: "poseDone" });
+        if (!calm()) return;
+        halt();
+        if (newLang) {
+          send({ type: "wave" });
+          if (state === "wave") say("click1");
+        } else makeGesture(theme === "light" ? "shades" : "lantern", CONFIG.gestureMs);
+      }, CONFIG.stepMs);
+    }
+
+    /** Qualquer interação acorda e recomeça a contagem do sono. */
+    function active() {
+      lastActive = performance.now();
+      if (state !== "sleep") return;
+      send({ type: "wake" });
+      waitSleep();
+      settle();
+    }
+
+    /** Um só timer: quando vence, desconta o que a pessoa mexeu nesse meio-tempo. */
+    function waitSleep(ms: number = CONFIG.sleepMs) {
+      window.clearTimeout(sleepT);
+      sleepT = window.setTimeout(() => {
+        const left = CONFIG.sleepMs - (performance.now() - lastActive);
+        if (left > 1) return waitSleep(left);
+        send({ type: "sleep" });
+        if (state !== "sleep") waitSleep(CONFIG.talkMs); // ocupado: tenta de novo daqui a pouco
+      }, ms);
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      active();
+      if (event.pointerType !== "mouse" || state === "hidden") return;
+      const dx = event.clientX - body.x;
+      const dy = event.clientY - (body.y - size.h * 0.7);
+      const far = Math.hypot(dx, dy);
+      const near = !away && far < CONFIG.eyeReach;
+      if (near || eyesBusy) {
+        eyesBusy = near;
+        sp!.style.setProperty("--ex", near ? `${((dx * face) / (far || 1)).toFixed(2)}px` : "0px");
+        sp!.style.setProperty("--ey", near ? `${(dy / (far || 1)).toFixed(2)}px` : "0px");
+      }
+      const card = (event.target as Element).closest?.("[data-mascot-surface=card]") ?? null;
+      if (card === hovered) return;
+      hovered = card;
+      if (card) look(card, CONFIG.gestureMs);
+      else if (gesture === "look") {
+        endGesture();
+        settle();
+      }
     }
 
     /** A página mexeu: o balão continua sem cobrir nada? */
@@ -381,7 +662,7 @@ export function Mascot() {
       const t = body.y + speech.dy;
       const r = l + balloon!.offsetWidth;
       const b = t + balloon!.offsetHeight;
-      if (t < view.top || b > view.h || zones.some((z) => z.l < r && z.r > l && z.t < b && z.b > t)) hush();
+      if (t < view.top || b > view.h || [...zones, ...drawn].some((z) => z.l < r && z.r > l && z.t < b && z.b > t)) hush();
     }
 
     /* ---------- formulário de contato ---------- */
@@ -428,7 +709,7 @@ export function Mascot() {
       const dy = r.top + r.height / 2 - (body.y - size.h / 2);
       face = dx < 0 ? -1 : 1;
       sp!.style.setProperty("--aim", `${Math.round((-Math.atan2(Math.abs(dx), dy) * 180) / Math.PI)}deg`);
-      el!.dataset.mascotTarget = field.getAttribute("name") ?? "";
+      el!.dataset.mascotTarget = field.getAttribute("name") ?? "card";
       draw(performance.now());
     }
 
@@ -525,10 +806,25 @@ export function Mascot() {
       send({ type: "delivered" });
     }
 
-    /** Uma volta curta, ou um pulo para a superfície vizinha. Depois fica quieto até o próximo evento. */
+    /** O trecho livre mais largo da tela, se der para passear nele. */
+    function widest(): { el: HTMLElement | null; x: number } | null {
+      const floors: Array<Surface & { el: HTMLElement | null }> = readSurfaces().filter((s) => isStandable(s, view, size));
+      floors.push({ el: null, l: 0, r: view.w, t: view.h });
+      let best: { el: HTMLElement | null; x: number } | null = null;
+      let room = size.w * 4;
+      for (const s of floors)
+        for (const [a, b] of freeSpans(Math.max(0, s.l), Math.min(view.w, s.r), s.t, size, zones))
+          if (b - a > room) {
+            room = b - a;
+            best = { el: s.el, x: Math.max(a, Math.min(b, body.x)) };
+          }
+      return best;
+    }
+
+    /** Uma volta curta, ou um pulo para a superfície vizinha. Descansa um pouco e sai de novo, até dormir. */
     function stroll() {
       if (state !== "idle" || scrolling || !alive || away) return;
-      strolls--;
+      if (speech || gesture) return settle(); // falando ou olhando: tenta depois
       const y = floorY();
       if (y === null) return dropTo();
       const span = spansHere(y).find(([a, b]) => body.x >= a - 1 && body.x <= b + 1);
@@ -546,7 +842,8 @@ export function Mascot() {
             return x === null || from === null || Math.abs(x - from) > CONFIG.jumpReach ? [] : [{ s, x, from }];
           })
         : [];
-      if (jumps.length && Math.random() < 0.5) {
+      const room = Math.min(CONFIG.strollMax, span[1] - span[0]);
+      if (jumps.length && (room < size.w || Math.random() < 0.5)) {
         const { s, x, from } = jumps[Math.floor(Math.random() * jumps.length)];
         return walkTo(from, () => {
           floor = s.el;
@@ -557,7 +854,10 @@ export function Mascot() {
           body.vx = vx;
         });
       }
-      const room = Math.min(CONFIG.strollMax, span[1] - span[0]);
+      if (room < size.w * 2) {
+        const wide = widest();
+        if (wide) return dropTo(wide);
+      }
       if (room < size.w / 2) return;
       const step = (Math.random() < 0.5 ? -1 : 1) * room * (0.4 + Math.random() * 0.6);
       const inside = (v: number) => Math.max(span[0], Math.min(span[1], v));
@@ -657,7 +957,8 @@ export function Mascot() {
     function draw(now: number) {
       el!.style.transform = `translate(${body.x - size.w / 2}px, ${body.y - size.h}px)`;
       el!.classList.toggle("is-left", face < 0);
-      if (speech) balloon!.style.transform = `translate(${body.x + speech.dx}px, ${body.y + speech.dy}px)`;
+      // `translate` e não `transform`: a escala da abertura não pode mexer na posição
+      if (speech) balloon!.style.translate = `${body.x + speech.dx}px ${body.y + speech.dy}px`;
       if (state === "glide") {
         const sway = Math.sin(((now - glideAt) / CONFIG.glideMs) * Math.PI * 2);
         sp!.style.rotate = `${((-scrollDir + sway) * CONFIG.glideTilt) / 2}deg`;
@@ -722,7 +1023,8 @@ export function Mascot() {
       lastY = scrollY;
       lastScrollAt = now;
       scrolling = true;
-      strolls = 1;
+      active();
+      updateHit();
       window.clearTimeout(strollT);
       if (Math.abs(speed) > CONFIG.fastScroll) hush();
       if (still || keyboard) return wake();
@@ -741,6 +1043,7 @@ export function Mascot() {
     function stopped() {
       if (!scrolling) return;
       scrolling = false;
+      updateHit();
       followUntil = performance.now() + CONFIG.followMs;
       wake();
       if (state === "glide") {
@@ -791,6 +1094,8 @@ export function Mascot() {
         raf = 0;
         window.clearTimeout(strollT);
         window.clearTimeout(layoutT);
+        window.clearTimeout(greetT);
+        window.clearTimeout(sleepT);
       } else if (state === "hidden") {
         send({ type: "show" });
         enter();
@@ -802,11 +1107,13 @@ export function Mascot() {
       readZones();
       scrolling = false;
       lastY = scrollY;
-      strolls = 1;
       built = false;
       body = { ...body, y: Infinity }; // ainda não está na tela: entra caindo de perto
       dropTo(workSpot() ?? undefined);
       onLayout();
+      greetT = window.setTimeout(greet, CONFIG.greetMs);
+      lastActive = performance.now();
+      waitSleep();
     }
 
     function onFocus(event: FocusEvent) {
@@ -824,15 +1131,22 @@ export function Mascot() {
     }
 
     function onClick(event: MouseEvent) {
-      hush();
+      if (event.target === hit) return poke();
+      dismiss();
+      const cube = (event.target as Element).closest?.(".pf-cube");
+      if (cube) look(cube, CONFIG.gestureMs);
       // não há como saber se o e-mail foi enviado: só acena
       if ((event.target as Element).closest?.('a[href^="mailto:"]')) send({ type: "wave" });
       onLayout();
     }
 
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") hush();
+      active();
+      if (event.key === "Escape") dismiss();
     }
+
+    /** Clicar nele ou no balão não tira o foco de onde a pessoa está. */
+    const keepFocus = (event: MouseEvent) => event.preventDefault();
 
     function onReplay() {
       if (state !== "idle") return;
@@ -852,11 +1166,15 @@ export function Mascot() {
     document.addEventListener("input", onInput);
     document.addEventListener("keydown", onKey);
     document.addEventListener("focusout", onLayout);
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerdown", active, { passive: true });
+    hit.addEventListener("mousedown", keepFocus);
+    balloon.addEventListener("mousedown", keepFocus);
     visualViewport?.addEventListener("resize", onLayout);
     const unsubscribe = [subscribeMascot(onToggle), subscribeContact(onContact)];
     const ro = new ResizeObserver(onLayout);
     ro.observe(document.body);
-    const mo = new MutationObserver(onLayout); // idioma e tema
+    const mo = new MutationObserver(onChange); // idioma e tema
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-theme"] });
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -894,6 +1212,10 @@ export function Mascot() {
       window.clearTimeout(layoutT);
       window.clearTimeout(poseT);
       window.clearTimeout(slowT);
+      window.clearTimeout(greetT);
+      window.clearTimeout(sleepT);
+      window.clearTimeout(changeT);
+      endGesture();
       hush();
       removeEventListener("scroll", onScroll);
       removeEventListener("scrollend", stopped);
@@ -905,6 +1227,10 @@ export function Mascot() {
       document.removeEventListener("input", onInput);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("focusout", onLayout);
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerdown", active);
+      hit.removeEventListener("mousedown", keepFocus);
+      balloon.removeEventListener("mousedown", keepFocus);
       visualViewport?.removeEventListener("resize", onLayout);
       unsubscribe.forEach((off) => off());
       ro.disconnect();
@@ -921,8 +1247,13 @@ export function Mascot() {
         {CONFETTI.map((style, i) => (
           <i key={i} className="confetti" style={style} />
         ))}
+        <div ref={hitRef} className="mascot-hit" />
       </div>
-      <div ref={balloonRef} className="mascot-balloon" aria-hidden="true" />
+      <div ref={balloonRef} className="mascot-balloon" aria-hidden="true">
+        {/* fora do Tab: o mesmo destino está no menu */}
+        <a href="#projetos" tabIndex={-1} />
+        <span />
+      </div>
     </>
   );
 }

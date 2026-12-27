@@ -61,6 +61,7 @@ visual do design; pode ser trocado pelo original depois sem mudar as seções.
 - `prefers-reduced-motion`: sem scrub, fades curtos, mascote parado em um canto livre e pirâmide já montada.
 - Mascote: não recebe clique, some quando não há espaço livre e pode ser escondido por um botão no menu
   (escolha guardada em `localStorage`). No celular fica parado.
+- Falas do mascote em `components/mascot/speech.ts` (PT e EN, até 8 palavras). As automáticas aparecem uma vez por visita.
 - O formulário avisa o mascote por `lib/contact-link.ts` e nunca espera por ele: sucesso e erro são anunciados só pelo formulário.
 - Testes: `npm test` (lógica e física) e `npm run build && npm run test:e2e` (navegador, sem enviar e-mail de verdade).
 - `ScrollTrigger.refresh()` após fontes e `load`.
