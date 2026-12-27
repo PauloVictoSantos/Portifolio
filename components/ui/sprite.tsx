@@ -1,0 +1,37 @@
+/** Mascote vetorial de plataforma 2D (boneco = eu), idêntico ao do design. */
+export function Sprite({ width = 42, height = 48 }: { width?: number; height?: number }) {
+  return (
+    <svg className="pf-sprite" viewBox="0 0 28 32" width={width} height={height} aria-hidden="true">
+      <g className="limb leg leg-l" style={{ transformOrigin: "11.5px 22px" }}>
+        <line x1="11.5" y1="22" x2="11.5" y2="28.6" />
+        <ellipse className="shoe" cx="12.5" cy="30.3" rx="2.7" ry="1.6" />
+      </g>
+      <g className="limb leg leg-r" style={{ transformOrigin: "16.5px 22px" }}>
+        <line x1="16.5" y1="22" x2="16.5" y2="28.6" />
+        <ellipse className="shoe" cx="17.5" cy="30.3" rx="2.7" ry="1.6" />
+      </g>
+      <g className="body-g">
+        <g className="limb arm arm-b">
+          <line x1="14" y1="16" x2="14" y2="21.5" />
+          <circle className="hand" cx="14" cy="23" r="1.7" />
+        </g>
+        <rect className="torso" x="8.5" y="14" width="11" height="10.5" rx="4" />
+        <rect className="pocket" x="11" y="19.6" width="6" height="1.3" rx=".65" />
+        <circle className="face" cx="14" cy="8.6" r="6.6" />
+        <path className="hair" d="M7.5 8.6C7.3 4 10.6 1.8 14.2 1.8c3.9 0 6.6 2.4 6.4 6-2.2-1.3-5.3-1.7-8.2-1.1-1.9.4-3.4 1-4.9 1.9z" />
+        <circle className="eye" cx="17.4" cy="9.2" r="1" />
+        <path className="smile" d="M15.8 12.2q1.3 1 2.6 0" />
+        <g className="limb arm arm-f">
+          <line x1="14" y1="16" x2="14" y2="21.5" />
+          <circle className="hand" cx="14" cy="23" r="1.7" />
+        </g>
+        <g className="arms-up">
+          <path d="M10.2 16.5Q5.2 11 8 2.8" />
+          <path d="M17.8 16.5Q22.8 11 20 2.8" />
+          <circle className="hand" cx="8" cy="2.2" r="1.7" />
+          <circle className="hand" cx="20" cy="2.2" r="1.7" />
+        </g>
+      </g>
+    </svg>
+  );
+}

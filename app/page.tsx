@@ -1,33 +1,29 @@
-import AboutSection from "@/components/about/about-section"
-import  ContactSection  from "@/components/contact-section"
-import {ExperienceSection} from "@/components/experincia"
-import ProjectSection from "@/components/project-section"
-import SkillsSection from "@/components/skills-section"
-import OnlineUsers from "@/components/OnlineUsers"
-import { ShootingStars } from '@/components/ui/shooting-stars'
-import { HeroSection } from "@/components/hero-section"
-import { Cursor } from "@/components/Cursor";
-import { DeviceBentoGrid } from "@/components/work/Devicebentogrid";
-import { ScrollProgress } from "@/components/ScrollProgress"
+import { Navbar } from "@/components/navbar";
+import { Dock } from "@/components/dock";
+import { Mascot } from "@/components/interactions/mascot";
+import { Hero } from "@/components/sections/hero";
+import { About } from "@/components/sections/about";
+import { Work } from "@/components/sections/work";
+import { Projects } from "@/components/sections/projects";
+import { Skills } from "@/components/sections/skills";
+import { Contact } from "@/components/sections/contact";
+import { SiteFooter } from "@/components/sections/site-footer";
 
 export default function Home() {
   return (
-    <div className="relative">
-      <ScrollProgress />
-      <Cursor />
-      
-      <main>
-        <HeroSection />
-        <AboutSection />
-        <DeviceBentoGrid />
-        <SkillsSection />
-        <ProjectSection />
-        <ExperienceSection />
-        <ContactSection />
+    <>
+      <Navbar />
+      <main id="conteudo">
+        <Hero />
+        <About />
+        <Work />
+        <Projects />
+        <Skills />
+        <Contact />
       </main>
-      <div className="fixed top-0 left-0 right-0 z-50">
-        <OnlineUsers />
-      </div>
-    </div>
-  )
+      <SiteFooter />
+      <Dock />
+      <Mascot />
+    </>
+  );
 }
