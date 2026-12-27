@@ -2,20 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { LangProvider, useLang } from "@/lib/i18n";
-import { ScrollTrigger } from "@/lib/gsap";
 import { Toaster } from "@/components/ui/toaster";
-
-/** Recalcula os ScrollTriggers quando fontes e imagens terminam de carregar. */
-function ScrollRefresh() {
-  useEffect(() => {
-    const refresh = () => ScrollTrigger.refresh();
-    document.fonts?.ready.then(refresh);
-    if (document.readyState === "complete") refresh();
-    else window.addEventListener("load", refresh, { once: true });
-    return () => window.removeEventListener("load", refresh);
-  }, []);
-  return null;
-}
 
 const TAKEOVER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
@@ -36,7 +23,6 @@ function HashAlign() {
     let timer = 0;
     const stop = () => {
       ro.disconnect();
-      ScrollTrigger.removeEventListener("refresh", align);
       window.removeEventListener("load", settle);
       TAKEOVER.forEach((type) => window.removeEventListener(type, stop));
       window.clearTimeout(timer);
@@ -46,7 +32,6 @@ function HashAlign() {
     };
 
     ro.observe(document.body);
-    ScrollTrigger.addEventListener("refresh", align);
     TAKEOVER.forEach((type) => window.addEventListener(type, stop, { passive: true }));
     if (document.readyState === "complete") settle();
     else window.addEventListener("load", settle, { once: true });
@@ -68,7 +53,6 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <LangProvider>
       <SkipLink />
-      <ScrollRefresh />
       <HashAlign />
       {children}
       <Toaster />

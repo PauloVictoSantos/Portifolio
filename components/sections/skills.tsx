@@ -24,7 +24,7 @@ const CUBE = cn(
   "before:pointer-events-none before:absolute before:-inset-x-px before:bottom-full before:h-[8.96px] before:origin-bottom-left before:[transform:skewX(-45deg)] before:border before:border-(--edge) before:bg-(--top) before:transition-colors",
   "after:pointer-events-none after:absolute after:-inset-y-px after:left-full after:w-[8.96px] after:origin-top-left after:[transform:skewY(-45deg)] after:border after:border-(--edge) after:bg-(--side) after:transition-colors",
   "aria-pressed:text-on-accent aria-pressed:[--edge:var(--accent-ink)] aria-pressed:[--front:var(--accent)] aria-pressed:[--side:var(--accent-pressed)] aria-pressed:[--top:var(--accent-hover)]",
-  "[&.is-loose]:pointer-events-none [&.is-loose]:z-3",
+  "disabled:cursor-default [&.is-loose]:pointer-events-none [&.is-loose]:z-3",
 );
 const DETAIL_ICON = "grid flex-none place-items-center rounded-md border border-border bg-surface-2";
 const DETAIL_LAYER = cn(label, "mb-1 text-accent-ink");
@@ -49,7 +49,6 @@ export function Skills() {
   const { isCubeLocked } = usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced });
 
   const selectSkill = (name: string) => {
-    if (isCubeLocked(name)) return;
     setSel(name);
     setLayer(null);
   };
@@ -167,8 +166,8 @@ export function Skills() {
 
         <div className="relative col-[6/13] w-full max-lg:col-span-full" id="stageWrap" ref={wrapRef}>
           <div className="absolute top-0 left-0 h-[560px] w-[600px] origin-top-left" id="stage" ref={stageRef}>
-            <span className={PLATFORM} style={{ left: 86, width: 150, top: 96 }} aria-hidden="true" />
-            <span className={PLATFORM} style={{ left: 364, width: 150, top: 96 }} aria-hidden="true" />
+            <span data-mascot-surface="plataforma" className={PLATFORM} style={{ left: 86, width: 150, top: 96 }} aria-hidden="true" />
+            <span data-mascot-surface="plataforma" className={PLATFORM} style={{ left: 364, width: 150, top: 96 }} aria-hidden="true" />
             <div className="absolute inset-x-0 top-[540px] h-0 border-t-2 border-ink" aria-hidden="true" />
             {layout.map(({ skill, sx, sy }) => (
               <button
@@ -186,7 +185,9 @@ export function Skills() {
                 )}
                 aria-pressed={sel === skill.n}
                 aria-label={skill.n}
-                onClick={() => selectSkill(skill.n)}
+                onClick={() => {
+                  if (!isCubeLocked(skill.n)) selectSkill(skill.n);
+                }}
                 style={
                   {
                     width: 80,

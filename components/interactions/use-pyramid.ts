@@ -16,9 +16,9 @@ const VG = 6;
 const G = 1800;
 const ROW_SIZES = [6, 5, 3, 2, 1];
 const PILE = [
-  { x: 455, y: P - 60 },
-  { x: 434, y: P - 30 },
-  { x: 476, y: P - 30 },
+  { x: 455, y: P - 64 },
+  { x: 434, y: P - 32 },
+  { x: 476, y: P - 32 },
 ];
 /* bordas do vão entre as plataformas (236–364) e ponto de pegar na pilha */
 const LEFT_EDGE = 214;
@@ -202,6 +202,7 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
       await frame(240, (k) => (c.y = c.sy - 12 * Math.sin(Math.PI * k)), id);
       await frame(150, (k) => (c.y = c.sy - 4 * Math.sin(Math.PI * k)), id);
       c.el.classList.remove("is-loose");
+      c.el.disabled = false;
     }
     async function run() {
       const id = ++S.seq;
@@ -242,6 +243,7 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
         c.k = 40 / CW;
         c.x = PILE[i].x;
         c.y = PILE[i].y;
+        c.el.disabled = true; // na pilha ainda não é clicável; a lista da camada já mostra a skill
       });
       draw();
     }
@@ -249,12 +251,13 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
     async function play(): Promise<StagePose> {
       me!.classList.add("is-on");
       reset();
+      const id = S.seq + 1; // o número que run() vai usar
       await run();
-      me!.classList.remove("is-on");
+      if (id === S.seq) me!.classList.remove("is-on"); // outra montagem já começou
       return { x: S.cx, y: S.cy, face: S.face };
     }
 
-    fit();
+    // o observador já chama fit() antes da primeira pintura, sem forçar um cálculo de layout aqui
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
 
@@ -266,6 +269,7 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
         c.x = c.sx;
         c.y = c.sy;
         c.k = 1;
+        c.el.disabled = false;
       });
       draw();
     } else {

@@ -60,6 +60,7 @@ export function PlutoBlueprint() {
       aria-label={t("work.bp")}
       tabIndex={0}
     >
+      <div className="blueprint__area">
       <svg viewBox="0 0 760 330" role="img" aria-label={t("work.bpAlt")}>
         {ZONES.map((z) => (
           <g key={z.x}>
@@ -91,6 +92,7 @@ export function PlutoBlueprint() {
               </circle>
             ))}
       </svg>
+      </div>
     </div>
   );
 }

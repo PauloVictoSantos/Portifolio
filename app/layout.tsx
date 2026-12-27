@@ -12,7 +12,7 @@ const notoSans = Noto_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE.url),
   title: SITE.title,
   description: SITE.description,
   openGraph: {
@@ -20,7 +20,9 @@ export const metadata: Metadata = {
     description: SITE.description,
     type: "website",
     locale: "pt_BR",
+    siteName: SITE.author,
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

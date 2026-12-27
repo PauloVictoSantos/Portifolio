@@ -3,25 +3,31 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { SectionHead } from "@/components/sections/section-head";
-import { PlutoBlueprint } from "@/components/ui/pluto-blueprint";
-import { container, grid12, label, section } from "@/components/ui/styles";
-import { cn } from "@/lib/utils";
-
-/** `pf-bento__card` é um ponto de apoio do mascote. */
-const CARD =
-  "pf-bento__card relative flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-surface-1 p-6 max-lg:col-span-full max-md:rounded-lg max-md:p-4";
-const HEAD = "flex items-center justify-between gap-3 self-stretch text-ink-muted";
 import { Reveal } from "@/components/interactions/reveal";
 import {
   CompareSlider,
   type CompareSliderHandle,
 } from "@/components/interactions/compare-slider";
 import { setupSwarm, type SwarmInstance } from "@/components/interactions/swarm-rebuild";
+import { SectionHead } from "@/components/sections/section-head";
+import { PlutoBlueprint } from "@/components/ui/pluto-blueprint";
+import { container, grid12, label, section } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
+
+const CARD =
+  "pf-bento__card relative flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-surface-1 p-6 max-lg:col-span-full max-md:rounded-lg max-md:p-4";
+const HEAD = "flex items-center justify-between gap-3 self-stretch text-ink-muted";
 
 /* ---------- conteúdo dos mockups (fonte da verdade para o Swarm Rebuild) ---------- */
 
+/** Texto fictício do Nimbus no idioma atual. */
+function useMock() {
+  const { lang } = useLang();
+  return (pt: string, en: string) => (lang === "en" ? en : pt);
+}
+
 function MockSite({ variant }: { variant: "wire" | "real" }) {
+  const m = useMock();
   const wire = variant === "wire";
   return (
     <div
@@ -35,20 +41,20 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
           <b data-sw="t">Nimbus</b>
         </span>
         <nav className="ms-links">
-          <a data-sw="t">Produto</a>
-          <a data-sw="d t">Preços</a>
-          <a data-sw="d t">Blog</a>
+          <span data-sw="t">{m("Produto", "Product")}</span>
+          <span data-sw="d t">{m("Preços", "Pricing")}</span>
+          <span data-sw="d t">Blog</span>
         </nav>
         <span className="ms-btn" data-sw="b t">
-          Entrar
+          {m("Entrar", "Log in")}
         </span>
       </header>
       <section className="ms-hero">
         <div className="ms-copy">
-          <h4 data-sw="t g">Seu negócio em um só painel</h4>
-          <p data-sw="t">Pedidos, clientes e estoque sincronizados com o app em tempo real.</p>
+          <div className="mock-title" data-sw="t g">{m("Seu negócio em um só painel", "Your business in one dashboard")}</div>
+          <p data-sw="t">{m("Pedidos, clientes e estoque sincronizados com o app em tempo real.", "Orders, customers and stock in sync with the app in real time.")}</p>
           <span className="ms-btn ms-btn--acc" data-sw="b t">
-            Começar grátis
+            {m("Começar grátis", "Start free")}
           </span>
         </div>
         <div className="ms-media" data-sw="b">
@@ -61,15 +67,15 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
       </section>
       <ul className="ms-cards">
         <li data-sw="b">
-          <small data-sw="t">Pedidos</small>
+          <small data-sw="t">{m("Pedidos", "Orders")}</small>
           <strong data-sw="t">128</strong>
         </li>
         <li data-sw="d">
-          <small data-sw="t">Clientes</small>
+          <small data-sw="t">{m("Clientes", "Customers")}</small>
           <strong data-sw="t">54</strong>
         </li>
         <li data-sw="d">
-          <small data-sw="t">Estoque</small>
+          <small data-sw="t">{m("Estoque", "Stock")}</small>
           <strong data-sw="t">312</strong>
         </li>
       </ul>
@@ -78,6 +84,7 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
 }
 
 function MockPhone() {
+  const m = useMock();
   return (
     <div className="mp" data-swarm-src="" aria-hidden="true">
       <header className="mp-top">
@@ -87,30 +94,31 @@ function MockPhone() {
         </span>
         <span className="mp-av" data-sw="b" />
       </header>
-      <h4 data-sw="t g">Olá, Ana</h4>
-      <p data-sw="t">3 pedidos aguardando</p>
+      <div className="mock-title" data-sw="t g">{m("Olá, Ana", "Hi, Ana")}</div>
+      <p data-sw="t">{m("3 pedidos aguardando", "3 orders waiting")}</p>
       <ul className="mp-list" data-sw="l">
         <li data-sw="b">
           <b data-sw="t">#1042</b>
-          <span data-sw="t">Pronto</span>
+          <span data-sw="t">{m("Pronto", "Ready")}</span>
         </li>
         <li data-sw="d">
           <b data-sw="t">#1043</b>
-          <span data-sw="t">Preparando</span>
+          <span data-sw="t">{m("Preparando", "Preparing")}</span>
         </li>
         <li data-sw="d">
           <b data-sw="t">#1044</b>
-          <span data-sw="t">Novo</span>
+          <span data-sw="t">{m("Novo", "New")}</span>
         </li>
       </ul>
       <span className="ms-btn ms-btn--acc mp-cta" data-sw="b t">
-        Novo pedido
+        {m("Novo pedido", "New order")}
       </span>
     </div>
   );
 }
 
 function MockTablet() {
+  const m = useMock();
   return (
     <div className="mt" data-swarm-src="" aria-hidden="true">
       <header className="mt-top">
@@ -119,36 +127,36 @@ function MockTablet() {
           <b data-sw="t">Nimbus</b>
         </span>
         <span className="ms-btn" data-sw="b t">
-          Exportar
+          {m("Exportar", "Export")}
         </span>
       </header>
-      <h4 data-sw="t g">Estoque</h4>
-      <p data-sw="t">Atualizado agora · 3 lojas</p>
+      <div className="mock-title" data-sw="t g">{m("Estoque", "Stock")}</div>
+      <p data-sw="t">{m("Atualizado agora · 3 lojas", "Updated now · 3 stores")}</p>
       <div className="mt-kpis">
         <div data-sw="b">
-          <small data-sw="t">Itens</small>
+          <small data-sw="t">{m("Itens", "Items")}</small>
           <strong data-sw="t">312</strong>
         </div>
         <div data-sw="d">
-          <small data-sw="t">Em falta</small>
+          <small data-sw="t">{m("Em falta", "Out of stock")}</small>
           <strong data-sw="t">8</strong>
         </div>
       </div>
       <ul className="mt-list" data-sw="l">
         <li data-sw="b">
-          <b data-sw="t">Café 500 g</b>
+          <b data-sw="t">{m("Café 500 g", "Coffee 500 g")}</b>
           <span data-sw="t">42</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Leite 1 L</b>
+          <b data-sw="t">{m("Leite 1 L", "Milk 1 L")}</b>
           <span data-sw="t">18</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Pão integral</b>
+          <b data-sw="t">{m("Pão integral", "Whole wheat bread")}</b>
           <span data-sw="t">9</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Açúcar 1 kg</b>
+          <b data-sw="t">{m("Açúcar 1 kg", "Sugar 1 kg")}</b>
           <span data-sw="t">25</span>
         </li>
       </ul>
@@ -205,10 +213,14 @@ export function Work() {
         // a tampa do laptop abre quando ele entra na tela; o Swarm começa depois
         io = new IntersectionObserver(
           (es) => {
-            if (!es[0].isIntersecting) return;
-            io?.disconnect();
-            setIoOpen(true);
-            runT = window.setTimeout(() => void site?.run(), 1000);
+            // só começa se a pessoa parar aqui: passando rápido, a animação rodaria fora da tela
+            window.clearTimeout(runT);
+            if (!es.at(-1)?.isIntersecting) return;
+            runT = window.setTimeout(() => {
+              io?.disconnect();
+              setIoOpen(true);
+              runT = window.setTimeout(() => void site?.run(), 1000);
+            }, 250);
           },
           { threshold: 0.4 },
         );
@@ -237,7 +249,7 @@ export function Work() {
         <SectionHead eyebrow={t("work.eyebrow")} title={t("work.title")} desc={t("work.desc")} />
         <Reveal>
           <div className={cn(grid12, "gap-6 max-md:gap-4")}>
-            <article className={cn(CARD, "col-[1/9] justify-between")}>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[1/9] justify-between")}>
               <div className={HEAD}>
                 <span className={label}>
                   <b className="text-ink">{t("work.site")}</b>
@@ -265,7 +277,7 @@ export function Work() {
               </div>
             </article>
 
-            <article className={cn(CARD, "col-[9/13] items-center")}>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[9/13] items-center")}>
               <div className={HEAD}>
                 <span className={label}>
                   <b className="text-ink">{t("work.mobile")}</b>
@@ -279,7 +291,7 @@ export function Work() {
               </div>
             </article>
 
-            <article className={cn(CARD, "col-[1/5] items-center")}>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[1/5] items-center")}>
               <div className={HEAD}>
                 <span className={label}>
                   <b className="text-ink">{t("work.tablet")}</b>
@@ -292,7 +304,7 @@ export function Work() {
               </div>
             </article>
 
-            <article className={cn(CARD, "col-[5/13]")}>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[5/13]")}>
               <div className={HEAD}>
                 <span className={label}>
                   <b className="text-ink">{t("work.bp")}</b>

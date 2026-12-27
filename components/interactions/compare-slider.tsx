@@ -10,7 +10,6 @@ import {
   type Ref,
   type RefObject,
 } from "react";
-import { gsap, EASES } from "@/lib/gsap";
 import { IconLeftRight } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +51,8 @@ export function CompareSlider({
 }: CompareSliderProps) {
   const localRef = useRef<HTMLDivElement | null>(null);
   const rangeRef = useRef<HTMLInputElement | null>(null);
-  const proxy = useRef({ pos: 50 });
+  const posRef = useRef(50);
+  const rafRef = useRef(0);
 
   const setRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -64,29 +64,30 @@ export function CompareSlider({
 
   const setPos = useCallback((value: number) => {
     const v = Math.max(0, Math.min(100, value));
-    proxy.current.pos = v;
+    posRef.current = v;
     localRef.current?.style.setProperty("--pos", `${v}%`);
     if (rangeRef.current) rangeRef.current.value = String(v);
   }, []);
 
-  useEffect(() => {
-    const target = proxy.current;
-    return () => gsap.killTweensOf(target);
-  }, []);
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
   useImperativeHandle(
     apiRef,
     () => ({
-      setPos,
+      setPos: (value: number) => {
+        cancelAnimationFrame(rafRef.current);
+        setPos(value);
+      },
       tweenTo: (value: number, duration = 0.9) => {
-        const target = proxy.current;
-        gsap.killTweensOf(target);
-        gsap.to(target, {
-          pos: value,
-          duration,
-          ease: EASES.out,
-          onUpdate: () => setPos(target.pos),
-        });
+        cancelAnimationFrame(rafRef.current);
+        const from = posRef.current;
+        const start = performance.now();
+        const frame = (now: number) => {
+          const k = Math.min(1, Math.max(0, (now - start) / (duration * 1000)));
+          setPos(from + (value - from) * (1 - (1 - k) ** 4));
+          if (k < 1) rafRef.current = requestAnimationFrame(frame);
+        };
+        rafRef.current = requestAnimationFrame(frame);
       },
     }),
     [setPos],
@@ -110,7 +111,10 @@ export function CompareSlider({
         max={100}
         defaultValue={50}
         aria-label={ariaLabel}
-        onInput={(e) => setPos(Number(e.currentTarget.value))}
+        onInput={(e) => {
+          cancelAnimationFrame(rafRef.current);
+          setPos(Number(e.currentTarget.value));
+        }}
       />
       <span className="swarm-hide pointer-events-none absolute inset-y-0 left-(--pos) z-3 -ml-px w-0.5 bg-accent-ink shadow-[0_0_16px_2px_var(--accent-glow)] before:absolute before:inset-y-0 before:-left-6 before:w-12 before:bg-[radial-gradient(closest-side,var(--accent-glow),transparent)] before:opacity-60 peer-focus-visible:*:outline-2 peer-focus-visible:*:outline-offset-3 peer-focus-visible:*:outline-focus-ring">
         <span className="absolute top-1/2 left-1/2 grid size-8 -translate-1/2 place-items-center rounded-full bg-accent text-on-accent shadow-halo">

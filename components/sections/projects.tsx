@@ -1,19 +1,21 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { PROJECTS, type Project } from "@/content/projects";
 import { useLang } from "@/lib/i18n";
-import { gsap, useGSAP, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 import { Reveal } from "@/components/interactions/reveal";
 import { Carousel } from "@/components/ui/carousel";
-import { ProjectDialog } from "@/components/ui/project-dialog";
 import { ProjectLinks } from "@/components/ui/project-links";
 import { translateTech } from "@/content/skills";
 import { btn, chip, chips, container, eyebrow, label, projectTitle, secDesc, secHead, secTitle, section } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
+// só é baixado quando alguém abre as telas
+const ProjectDialog = dynamic(() => import("@/components/ui/project-dialog").then((m) => m.ProjectDialog), { ssr: false });
+
 const CARD = cn(
-  // ganchos do mascote e da animação de pilha
+  // ganchos da animação de pilha e do mascote (só o card da frente é piso)
   "pf-project stack__card",
   // --pin vem do JS; sem ele (celular ou movimento reduzido) o cartão só rola
   "relative grid origin-top gap-6 rounded-xl border border-border bg-surface-1 p-4 text-ink shadow-stack not-last:mb-32 md:motion-safe:sticky md:motion-safe:top-(--pin,auto) md:motion-safe:not-last:mb-[max(128px,45svh)]",
@@ -27,18 +29,25 @@ const COVER =
 const TERM = cn(label, "text-ink-subtle");
 const DETAIL = "mt-1 mb-3 text-[15px]/5.5";
 
+const STACK_QUERY = "(prefers-reduced-motion: no-preference) and (min-width: 768px)";
+
 export function Projects() {
   const { t, lang } = useLang();
   const stackRef = useRef<HTMLDivElement>(null);
   const [openProject, setOpenProject] = useState<{ project: Project; start: number } | null>(null);
 
   // pilha: o cartão para quando aparece inteiro; depois encolhe e escurece enquanto o próximo passa por cima
-  useGSAP(
-    () => {
-      const stack = stackRef.current;
-      if (!stack) return;
-      const mm = gsap.matchMedia();
-      mm.add(`${MOTION_OK} and (min-width: 768px)`, () => {
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!stack) return;
+    let alive = true;
+    let mm: gsap.MatchMedia | undefined;
+
+    const setup = async () => {
+      const { gsap, ScrollTrigger } = await import("@/lib/gsap");
+      if (!alive) return;
+      mm = gsap.matchMedia();
+      mm.add(STACK_QUERY, () => {
         const cards = gsap.utils.toArray<HTMLElement>(".stack__card", stack);
         // cartão mais alto que a janela para com a base visível, para dar para ler tudo
         const pinOf = (i: number) =>
@@ -78,9 +87,25 @@ export function Projects() {
           });
         };
       });
-    },
-    { scope: stackRef },
-  );
+    };
+
+    // o GSAP só é baixado depois que a página carregou, e nunca no celular ou com movimento reduzido
+    const wide = window.matchMedia(STACK_QUERY);
+    const start = () => {
+      if (!wide.matches || mm || document.readyState !== "complete") return;
+      wide.removeEventListener("change", start);
+      void setup();
+    };
+    start();
+    window.addEventListener("load", start, { once: true });
+    wide.addEventListener("change", start);
+    return () => {
+      alive = false;
+      window.removeEventListener("load", start);
+      wide.removeEventListener("change", start);
+      mm?.revert();
+    };
+  }, []);
 
   return (
     <section className={section} id="projetos">
@@ -96,7 +121,7 @@ export function Projects() {
             <Fragment key={p.name}>
             {/* destino dos links: fora do cartão, que muda de lugar ao fixar */}
             <div id={`projeto-${p.id}`} />
-            <article className={CARD}>
+            <article className={CARD} data-mascot-surface="card">
               <Carousel
                 images={[p.cover, ...p.gallery]}
                 label={`${t("proj.screens")}: ${p.name}`}

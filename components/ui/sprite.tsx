@@ -25,6 +25,10 @@ export function Sprite({ width = 42, height = 48 }: { width?: number; height?: n
           <line x1="14" y1="16" x2="14" y2="21.5" />
           <circle className="hand" cx="14" cy="23" r="1.7" />
         </g>
+        <g className="chute">
+          <path className="chute-line" d="M1-11 8 2.2M14-14v6M27-11 20 2.2" />
+          <path className="chute-top" d="M-3-10Q-1-31 14-31T31-10Q26-14 20-10 14-14 8-10 2-14-3-10z" />
+        </g>
         <g className="arms-up">
           <path d="M10.2 16.5Q5.2 11 8 2.8" />
           <path d="M17.8 16.5Q22.8 11 20 2.8" />

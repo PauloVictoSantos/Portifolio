@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { next, type MascotState } from "../components/mascot/logic.ts";
+import { airStep, CONFIG, freeSpans, launch, pickSpot, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
+
+const VIEW = { w: 1366, h: 768, top: 76 };
+const SIZE = { w: CONFIG.width, h: CONFIG.height };
+
+/** Solta o corpo e devolve a posição final e o tempo até pousar. */
+function drop(height: number, frameMs: number, frames = 1000) {
+  let body: Body = { x: 100, y: 600 - height, vx: 0, vy: 0 };
+  let acc = 0;
+  for (let f = 1; f <= frames; f++) {
+    const taken = takeSteps(acc, frameMs);
+    acc = taken.acc;
+    for (let i = 0; i < taken.steps; i++) {
+      const result = airStep(body, 600);
+      body = result.body;
+      if (result.landed) return { body, ms: f * frameMs };
+    }
+  }
+  return { body, ms: Infinity };
+}
+
+test("U1: parado + rolagem acima de 1500 px/s vira glide", () => {
+  assert.equal(next("idle", { type: "scroll", speed: 1501 }), "glide");
+  assert.equal(next("idle", { type: "scroll", speed: -1501 }), "glide");
+  assert.equal(next("idle", { type: "scroll", speed: 1500 }), "idle");
+});
+
+test("U2: glide + rolagem para vira fall", () => {
+  assert.equal(next("glide", { type: "scrollStop" }), "fall");
+  assert.equal(next("idle", { type: "scrollStop" }), "idle");
+});
+
+test("U3: fall toca o chão, vira land e depois idle", () => {
+  const land = next("fall", { type: "landed" });
+  assert.equal(land, "land");
+  assert.equal(next(land, { type: "landDone" }), "idle");
+});
+
+test("U9: queda de 160 px pousa em até 300 ms", () => {
+  const { body, ms } = drop(CONFIG.dropHeight, 1000 / 60);
+  assert.equal(body.y, 600);
+  assert.ok(ms <= 300, `${ms} ms`);
+});
+
+test("U10: mesma queda a 30, 60 e 144 quadros por segundo", () => {
+  const ends = [30, 60, 144].map((fps) => drop(CONFIG.dropHeight, 1000 / fps).body.y);
+  for (const y of ends) assert.ok(Math.abs(y - ends[0]) <= 1);
+  // e também no meio da queda, no mesmo instante (100 ms)
+  const mid = [30, 60, 120].map((fps) => drop(CONFIG.dropHeight, 1000 / fps, fps / 10).body.y);
+  for (const y of mid) assert.ok(Math.abs(y - mid[0]) <= 1, mid.join());
+});
+
+test("U11: quadro de 5 s não atravessa o chão", () => {
+  assert.ok(takeSteps(0, 5000).steps * CONFIG.stepMs <= CONFIG.maxFrameMs + 1e-6);
+  const { body } = drop(CONFIG.dropHeight, 5000);
+  assert.equal(body.y, 600);
+});
+
+test("U12: superfície de 60 px de largura é ignorada", () => {
+  const narrow = { l: 100, r: 160, t: 400 };
+  assert.equal(pickSpot([narrow], 130, VIEW, SIZE, [])?.surface, null);
+  const wide = { l: 100, r: 180, t: 400 };
+  assert.equal(pickSpot([wide], 130, VIEW, SIZE, [])?.surface, wide);
+});
+
+test("piso sem espaço abaixo do menu é ignorado", () => {
+  const close = { l: 100, r: 900, t: VIEW.top + SIZE.h - 1 };
+  assert.equal(pickSpot([close], 300, VIEW, SIZE, [])?.surface, null);
+});
+
+test("destino: mais próximo na horizontal; em empate, o mais baixo", () => {
+  const near = { l: 0, r: 300, t: 300 };
+  const far = { l: 700, r: 1000, t: 500 };
+  assert.equal(pickSpot([far, near], 100, VIEW, SIZE, [])?.surface, near);
+  const below = { l: 0, r: 300, t: 500 };
+  assert.equal(pickSpot([below, near], 100, VIEW, SIZE, [])?.surface, below);
+  assert.equal(pickSpot([near, below], 100, VIEW, SIZE, [])?.surface, below);
+});
+
+test("zona proibida: desvia, e devolve null quando não há lugar", () => {
+  const button = { l: 0, r: 300, t: 730, b: 760 };
+  assert.deepEqual(freeSpans(0, 1366, 768, SIZE, [button]), [[300 + SIZE.w / 2, 1366 - SIZE.w / 2]]);
+  assert.equal(pickSpot([], 100, VIEW, SIZE, [{ l: 0, r: 1366, t: 700, b: 760 }]), null);
+});
+
+test("andar: acelera, freia e para exatamente no destino", () => {
+  let body: Body = { x: 0, y: 0, vx: 0, vy: 0 };
+  let arrived = false;
+  let top = 0;
+  for (let i = 0; i < 600 && !arrived; i++) {
+    ({ body, arrived } = walkStep(body, 200));
+    top = Math.max(top, body.vx);
+  }
+  assert.ok(arrived);
+  assert.equal(body.x, 200);
+  assert.ok(top <= CONFIG.walkSpeed + 1e-6);
+});
+
+test("pulo: chega ao ponto pedido", () => {
+  let body = launch({ x: 100, y: 500, vx: 0, vy: 0 }, { x: 220, y: 470 });
+  let landed = false;
+  for (let i = 0; i < 200 && !landed; i++) ({ body, landed } = airStep(body, 470));
+  assert.ok(landed);
+  assert.ok(Math.abs(body.x - 220) <= 4, String(body.x));
+});
+
+test("glide tem prioridade sobre todos os estados da base", () => {
+  const all: MascotState[] = ["idle", "walk", "jump", "fall", "land", "build", "glide"];
+  for (const s of all) assert.equal(next(s, { type: "scroll", speed: 5000 }), "glide");
+  assert.equal(next("glide", { type: "build" }), "glide");
+  assert.equal(next("fall", { type: "walk" }), "fall");
+});

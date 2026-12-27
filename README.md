@@ -19,7 +19,6 @@ Defina em `.env.local` (e no painel da Vercel):
 
 | Variável | Para quê | Obrigatória? |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | metadata/Open Graph | não (padrão localhost) |
 | `RESEND_API_KEY` | envio do formulário via Resend | **sim** — sem ela o formulário mostra erro |
 | `CONTACT_TO_EMAIL` | destino das mensagens | não (padrão: `contactEmail` em `content/site.ts`) |
 | `CONTACT_FROM_EMAIL` | remetente verificado no Resend | não |
@@ -28,11 +27,11 @@ A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 
 ## Personalizar
 
-- `content/site.ts` — nome, foto do recibo, e-mail, redes, URL do CV (coloque `cv.pdf` em `public/`).
+- `content/site.ts` — endereço do site (`url`), nome, foto do recibo, e-mail, redes, URL do CV (coloque `cv.pdf` em `public/`).
 - `content/projects.ts` — projetos (textos, tecnologias, links, capturas em `public/projetos/`).
 - `content/skills.ts` — skills, camadas e textos.
 - `lib/i18n.tsx` — todos os textos PT/EN.
-- `public/paulo.webp` — foto do hero; `public/paulo-avatar.webp` — foto do recibo.
+- `public/paulo-hero.webp` — foto do hero (preto e branco e com o topo suavizado, feita a partir de `public/paulo.webp`); `public/paulo-avatar.webp` — foto do recibo.
 
 ## Arquitetura
 
@@ -45,7 +44,8 @@ lib/gsap.ts               registro único de plugins + 3 eases do projeto
 lib/email.ts              ponto único de integração de e-mail (Resend via fetch)
 lib/i18n.tsx              PT/EN (external store + useSyncExternalStore)
 components/sections/      uma por seção do design
-components/interactions/  pirâmide, mascote, reveal e paper-plane-send*
+components/mascot/        lógica, física e desenho do mascote (depuração: ?mascote=debug)
+components/interactions/  pirâmide, reveal e paper-plane-send*
 components/ui/            styles.ts (classes repetidas), ícones, sprite, toaster...
 content/                  dados tipados (projetos, skills, site)
 ```

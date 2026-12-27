@@ -172,8 +172,15 @@
   .pf-sprite.is-jumping .leg-r{animation:none;transform:rotate(-22deg)}
   .pf-sprite.is-jumping .arm-b{animation:none;transform:rotate(75deg)}
   .pf-sprite.is-jumping .arm-f{animation:none;transform:rotate(-75deg)}
-  .pf-sprite.is-carrying .arm{display:none}
-  .pf-sprite.is-carrying .arms-up{display:inline}
+  .pf-sprite.is-carrying .arm,.pf-sprite.is-gliding .arm{display:none}
+  .pf-sprite.is-carrying .arms-up,.pf-sprite.is-gliding .arms-up{display:inline}
+  .pf-sprite .chute{display:none;transform-box:fill-box;transform-origin:50% 100%}
+  .pf-sprite.is-gliding .chute{display:inline;animation:pf-chute .15s var(--ease-out)}
+  .pf-sprite .chute-top{fill:var(--accent);stroke:var(--ink);stroke-width:.8}
+  .pf-sprite .chute-line{fill:none;stroke:var(--ink);stroke-width:.6}
+  .walker .pf-sprite{transform-origin:50% 100%}
+  .pf-sprite.is-landing{animation:pf-land .18s ease-out}
+  .walker.mascot .is-walking :is(.leg,.arm){animation-duration:.24s}
 
   .walker{position:absolute;left:0;bottom:100%;will-change:transform}
   .walker.mascot{position:fixed;top:0;bottom:auto;z-index:900;pointer-events:none;transition:opacity var(--dur-base) var(--ease-standard)}
@@ -185,6 +192,8 @@
 }
 
 @keyframes pf-swing{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes pf-chute{from{transform:scale(.4,0)}to{transform:none}}
+@keyframes pf-land{0%{scale:1}35%{scale:1.15 .85}70%{scale:.97 1.05}100%{scale:1}}
 @keyframes pf-bob{from{transform:translateY(0)}to{transform:translateY(-.8px)}}
 @keyframes in-up-sm{from{opacity:0;transform:translateY(16px)}to{opacity:1}}
 @keyframes in-fade{from{opacity:0}to{opacity:1}}
@@ -204,7 +213,7 @@
   .ms-btn{display:inline-flex;align-items:center;padding:1.1cqw 2.2cqw;border-radius:999px;background:var(--surface-3);font:700 1.7cqw/1 var(--font-sans)}
   .ms-btn--acc{background:var(--accent);color:var(--on-accent)}
   .ms-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:4cqw;align-items:center;flex:1;min-height:0}
-  .ms-copy h4{margin:0 0 1.6cqw;font:900 4.4cqw/1.04 var(--font-sans);letter-spacing:-.03em}
+  .ms-copy .mock-title{margin:0 0 1.6cqw;font:900 4.4cqw/1.04 var(--font-sans);letter-spacing:-.03em}
   .ms-copy p{margin:0 0 2.6cqw;font:400 1.9cqw/1.45 var(--font-sans);color:var(--ink-muted)}
   .ms-media{align-self:stretch;display:flex;align-items:flex-end;gap:1.4cqw;padding:2.4cqw;border-radius:1.4cqw;background:var(--surface-3)}
   .ms-media i{flex:1;border-radius:.6cqw .6cqw 0 0;background:var(--border-strong)}
@@ -220,7 +229,7 @@
   .mp .ms-logo{gap:3cqw;font-size:7cqw}
   .mp .ms-logo i{width:7cqw;height:7cqw;border-radius:2cqw}
   .mp-av{width:12cqw;height:12cqw;border-radius:50%;background:var(--surface-3)}
-  .mp h4{margin:4cqw 0 0;font:900 11cqw/1.05 var(--font-sans);letter-spacing:-.03em}
+  .mp .mock-title{margin:4cqw 0 0;font:900 11cqw/1.05 var(--font-sans);letter-spacing:-.03em}
   .mp p{margin:0;font:400 6cqw/1.4 var(--font-sans);color:var(--ink-muted)}
   .mp-list{display:flex;flex-direction:column;gap:2.5cqw;margin:0;padding:2.5cqw;list-style:none;border:1px solid var(--border-strong);border-radius:5cqw}
   .mp-list li{display:flex;justify-content:space-between;align-items:center;padding:4cqw;border-radius:3.5cqw;background:var(--surface-3);font:500 5.5cqw/1 var(--font-sans)}
@@ -231,7 +240,7 @@
   .mt .ms-logo{gap:2.4cqw;font-size:5.6cqw}
   .mt .ms-logo i{width:5.6cqw;height:5.6cqw;border-radius:1.5cqw}
   .mt .ms-btn{padding:2cqw 3.6cqw;font-size:4cqw}
-  .mt h4{margin:2cqw 0 0;font:900 9cqw/1.05 var(--font-sans);letter-spacing:-.03em}
+  .mt .mock-title{margin:2cqw 0 0;font:900 9cqw/1.05 var(--font-sans);letter-spacing:-.03em}
   .mt p{margin:0;font:400 4.4cqw/1.4 var(--font-sans);color:var(--ink-muted)}
   .mt-kpis{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
   .mt-kpis div{display:flex;flex-direction:column;gap:1.6cqw;padding:4cqw;border-radius:3cqw;background:var(--surface-3)}
@@ -259,7 +268,10 @@
   .sw-ruler--x span{top:2px}
   .sw-ruler--y{top:0;bottom:0;left:0;width:var(--rs);background-image:repeating-linear-gradient(180deg,var(--border-strong) 0 1px,transparent 1px 10px);background-size:35% 100%;background-repeat:no-repeat;background-position:100% 0}
   .sw-ruler--y span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
-  .blueprint svg{display:block;width:100%;min-width:640px;height:auto}
+  .blueprint__area{width:100%;min-width:640px;aspect-ratio:760/330}
+  .blueprint svg{display:block;width:100%;height:100%}
+  /* têm tamanho próprio: o navegador só calcula o conteúdo quando chegam perto da tela */
+  .ms,.mp,.mt,.blueprint__area{content-visibility:auto}
   .blueprint .zone{fill:none;stroke:var(--border);stroke-dasharray:2 4}
   .blueprint .z-t{font:700 9px var(--font-sans);letter-spacing:.14em;fill:var(--ink-subtle)}
   .blueprint .edge{fill:none;stroke:var(--border-strong);stroke-width:1.5;stroke-dasharray:4 4}
@@ -280,6 +292,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;

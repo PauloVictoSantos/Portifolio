@@ -12,7 +12,6 @@ export const eyebrow = cn(
   "col-span-full flex items-center gap-3 text-accent-ink",
   "before:h-px before:w-8 before:bg-current",
 );
-/** `sec-title` é também um ponto de apoio do mascote. */
 export const secTitle =
   "sec-title col-[1/8] text-[clamp(44px,6vw,72px)]/[.95] font-black tracking-[-.04em] uppercase max-lg:col-span-full max-md:text-[44px]";
 export const secDesc =
@@ -25,7 +24,6 @@ export const chip =
   "inline-flex h-6.5 items-center rounded-full bg-accent-subtle px-3 text-xs/none font-bold text-accent-ink";
 
 const BTN =
-  // `pf-btn` é um ponto de apoio do mascote
   "pf-btn group/btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent leading-none font-bold tracking-[.08em] whitespace-nowrap text-ink uppercase " +
   "transition-[background-color,color,border-color,box-shadow,scale] duration-(--dur-fast) ease-standard active:scale-97 " +
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";

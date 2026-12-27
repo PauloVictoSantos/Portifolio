@@ -68,7 +68,8 @@ export function PaperPlaneSend({
       disabled={status === "pending" || status === "sent"}
       aria-busy={status === "pending"}
     >
-      <span className={cn(
+      {/* só um dos textos existe para o leitor de tela */}
+      <span aria-hidden={done} className={cn(
           "inline-flex items-center gap-2 transition-opacity duration-(--dur-base) ease-standard",
           done && "opacity-0",
         )}>
@@ -84,7 +85,7 @@ export function PaperPlaneSend({
           )}
         />
       </span>
-      <span className={cn(
+      <span aria-hidden={!done} className={cn(
           "absolute inset-0 inline-flex items-center justify-center gap-2 transition-[translate,opacity] duration-(--dur-slow)",
           done ? "translate-y-0 opacity-100 ease-spring" : "translate-y-[120%] opacity-0 ease-out",
         )}>

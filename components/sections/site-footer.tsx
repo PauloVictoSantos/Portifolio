@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="foot border-t border-border pt-10 pb-24 text-ink-subtle">
+    <footer data-mascot-surface="rodapé" className="foot border-t border-border pt-10 pb-24 text-ink-subtle">
       <div className={cn(container, "flex flex-wrap justify-between gap-4")}>
         <span className={label}>
           © 2026 {SITE.author} · <span>{t("foot.made")}</span>

@@ -9,9 +9,11 @@ export interface SocialLink {
 }
 
 export const SITE = {
-  title: "Portfólio Dev",
+  /** Endereço público, usado no Google e nas prévias de link. */
+  url: "https://portfolio-five-sigma-v3ehwphy3z.vercel.app",
+  title: "Paulo Victor | Desenvolvedor Full Stack em Manaus",
   description:
-    "Portfólio de desenvolvedor de software — backend, frontend e testes.",
+    "Paulo Victor, desenvolvedor full stack júnior em Manaus. Crio aplicações web do banco de dados à tela, com Next.js, Node.js e TypeScript.",
   /** Nome exibido no recibo de envio do formulário. */
   author: "Paulo Victor",
   /** Foto exibida no recibo de envio (arquivo em /public). */

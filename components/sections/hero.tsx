@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import { SITE } from "@/content/site";
 import { useLang } from "@/lib/i18n";
@@ -17,6 +18,11 @@ export function Hero() {
   const { t } = useLang();
   const reduced = useReducedMotion();
 
+  // a aba também acompanha o idioma escolhido
+  useEffect(() => {
+    document.title = t("meta.title");
+  }, [t]);
+
   return (
     <section className="relative h-svh max-h-[1100px] min-h-[640px] overflow-hidden max-md:min-h-[600px] short:min-h-[300px]" id="inicio" aria-label={t("nav.home")}>
       <div className="pointer-events-none absolute -bottom-[10%] left-1/2 z-0 aspect-square w-[min(70vw,760px)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,var(--accent-glow),transparent)] opacity-55" aria-hidden="true" />
@@ -29,7 +35,7 @@ export function Hero() {
             {t("hero.word")}
           </h1>
           <p
-            className={cn(NOTE, "bottom-[calc(100%+16px)] left-[.2em] whitespace-nowrap max-md:w-[46vw] max-md:whitespace-normal")}
+            className={cn(NOTE, "bottom-[calc(100%+16px)] left-[.2em] whitespace-nowrap max-md:w-[46vw] max-md:whitespace-normal short:w-[18vw] short:whitespace-normal")}
             dangerouslySetInnerHTML={{ __html: t("hero.t2") }}
           />
           <p
@@ -41,13 +47,14 @@ export function Hero() {
       <figure className="pointer-events-none absolute bottom-0 left-1/2 z-3 aspect-[1344/756] h-[88%] -translate-x-[60%] max-lg:h-[62%] short:h-[78%]">
         <div className="relative h-full">
           <Image
-            src="/paulo.webp"
+            src="/paulo-hero.webp"
             alt=""
             width={1344}
             height={756}
-            priority
+            loading="eager"
+            fetchPriority="high"
             sizes="(max-width: 767px) 100vw, 60vw"
-            className="size-full mask-[linear-gradient(to_bottom,transparent,#000_5%)] object-contain object-bottom grayscale"
+            className="size-full object-contain object-bottom"
           />
         </div>
       </figure>
@@ -65,7 +72,7 @@ export function Hero() {
           "short:hidden",
         )}>{t("hero.t1")}</p>
       <div className="hero__bl absolute bottom-8 left-8 z-5 flex animate-hero-up flex-wrap items-center gap-3 max-md:inset-x-4 max-md:gap-2 short:bottom-4">
-        <nav className="flex gap-2 max-md:w-full short:w-auto" aria-label="Redes sociais">
+        <nav className="flex gap-2 max-md:w-full short:w-auto" aria-label={t("hero.social")}>
           {SITE.socials.map((s) => {
             const Icon = BRAND_ICONS[s.icon];
             return (
