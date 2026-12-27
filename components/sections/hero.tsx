@@ -29,11 +29,11 @@ export function Hero() {
             {t("hero.word")}
           </h1>
           <p
-            className={cn(NOTE, "bottom-[calc(100%+16px)] left-[.2em] whitespace-nowrap max-md:w-[60vw] max-md:whitespace-normal")}
+            className={cn(NOTE, "bottom-[calc(100%+16px)] left-[.2em] whitespace-nowrap max-md:w-[46vw] max-md:whitespace-normal")}
             dangerouslySetInnerHTML={{ __html: t("hero.t2") }}
           />
           <p
-            className={cn(NOTE, "right-[.2em] bottom-[calc(100%+16px)] text-right max-md:hidden short:hidden")}
+            className={cn(NOTE, "right-[.2em] bottom-[calc(100%+16px)] text-right whitespace-nowrap")}
             dangerouslySetInnerHTML={{ __html: t("hero.t3") }}
           />
         </div>

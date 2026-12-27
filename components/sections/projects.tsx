@@ -1,12 +1,11 @@
 "use client";
 
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { PROJECTS, type Project } from "@/content/projects";
 import { useLang } from "@/lib/i18n";
 import { gsap, useGSAP, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 import { Reveal } from "@/components/interactions/reveal";
 import { Carousel } from "@/components/ui/carousel";
-import { GooeyInput } from "@/components/ui/gooey-input";
 import { ProjectDialog } from "@/components/ui/project-dialog";
 import { ProjectLinks } from "@/components/ui/project-links";
 import { translateTech } from "@/content/skills";
@@ -30,20 +29,8 @@ const DETAIL = "mt-1 mb-3 text-[15px]/5.5";
 
 export function Projects() {
   const { t, lang } = useLang();
-  const [query, setQuery] = useState("");
   const stackRef = useRef<HTMLDivElement>(null);
   const [openProject, setOpenProject] = useState<{ project: Project; start: number } | null>(null);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return PROJECTS;
-    return PROJECTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.tag[lang].toLowerCase().includes(q) ||
-        p.tech.some((x) => x.toLowerCase().includes(q)),
-    );
-  }, [query, lang]);
 
   // pilha: o cartão para quando aparece inteiro; depois encolhe e escurece enquanto o próximo passa por cima
   useGSAP(
@@ -92,8 +79,7 @@ export function Projects() {
         };
       });
     },
-    // a chave cobre trocas de conjunto com a mesma contagem (ex.: filtros diferentes com 2 resultados)
-    { scope: stackRef, dependencies: [filtered.map((p) => p.name).join("|")], revertOnUpdate: true },
+    { scope: stackRef },
   );
 
   return (
@@ -103,24 +89,10 @@ export function Projects() {
           <span className={eyebrow}>{t("proj.eyebrow")}</span>
           <h2 className={secTitle}>{t("proj.title")}</h2>
           <p className={secDesc}>{t("proj.desc")}</p>
-          <div className="col-span-full mt-2" role="search" aria-label={t("proj.searchLabel")}>
-            <GooeyInput
-              placeholder={t("proj.search")}
-              ariaLabel={t("proj.searchLabel")}
-              collapsedWidth={132}
-              expandedWidth={240}
-              onValueChange={setQuery}
-            />
-          </div>
         </Reveal>
 
         <div className="relative" ref={stackRef}>
-          {filtered.length === 0 ? (
-            <p className="py-10 text-base text-ink-muted" role="status">
-              {t("proj.empty")}
-            </p>
-          ) : null}
-          {filtered.map((p, i) => (
+          {PROJECTS.map((p, i) => (
             <Fragment key={p.name}>
             {/* destino dos links: fora do cartão, que muda de lugar ao fixar */}
             <div id={`projeto-${p.id}`} />

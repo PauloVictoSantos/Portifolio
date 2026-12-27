@@ -1,5 +1,4 @@
 import { Navbar } from "@/components/navbar";
-import { Dock } from "@/components/dock";
 import { Mascot } from "@/components/interactions/mascot";
 import { Hero } from "@/components/sections/hero";
 import { About } from "@/components/sections/about";
@@ -24,7 +23,6 @@ export default function Home() {
         <Contact />
       </main>
       <SiteFooter />
-      <Dock />
       <Mascot />
     </>
   );

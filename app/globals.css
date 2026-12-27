@@ -50,7 +50,6 @@
   --color-accent-glow: var(--accent-glow);
   --color-on-accent: var(--on-accent);
   --color-focus-ring: var(--focus-ring);
-  --color-success: var(--success);
 
   /* nomes usados pelos componentes shadcn */
   --color-background: var(--bg);
@@ -63,7 +62,6 @@
 
   --animate-hero-fade: in-fade var(--dur-slow) var(--ease-out) 300ms both;
   --animate-hero-up: in-up-sm var(--dur-slow) var(--ease-out) 450ms both;
-  --animate-online: pf-ping 1.8s var(--ease-out) infinite;
 }
 
 :root,
@@ -86,7 +84,6 @@
   --accent-glow: rgba(189,108,197,0.55);
   --on-accent: #ffffff;
   --focus-ring: #bd6cc5;
-  --success: #4ade80;
   --gray-300: #d4d4d4;
   --gray-600: #525252;
   --gray-700: #404040;
@@ -116,7 +113,6 @@
   --accent-glow: rgba(83,8,90,0.35);
   --on-accent: #ffffff;
   --focus-ring: #53085a;
-  --success: #15803d;
   --shadow-md: 0 12px 32px rgba(0,0,0,0.12);
   --shadow-lg: 0 -12px 48px rgba(0,0,0,0.12);
   --shadow-glow: 0 0 32px rgba(83,8,90,0.3);
@@ -190,7 +186,6 @@
 
 @keyframes pf-swing{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
 @keyframes pf-bob{from{transform:translateY(0)}to{transform:translateY(-.8px)}}
-@keyframes pf-ping{from{transform:scale(1);opacity:.7}to{transform:scale(3);opacity:0}}
 @keyframes in-up-sm{from{opacity:0;transform:translateY(16px)}to{opacity:1}}
 @keyframes in-fade{from{opacity:0}to{opacity:1}}
 
