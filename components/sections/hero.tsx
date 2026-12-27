@@ -38,10 +38,10 @@ export function Hero() {
       <figure className="hero__portrait">
         <div className="hero__portrait-in">
           <Image
-            src="/portrait.webp"
+            src="/paulo.webp"
             alt=""
-            width={1672}
-            height={941}
+            width={1344}
+            height={756}
             priority
             sizes="(max-width: 767px) 100vw, 60vw"
           />
