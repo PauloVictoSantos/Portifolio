@@ -4,8 +4,6 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { SITE } from "@/content/site";
 import { useLang } from "@/lib/i18n";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { Sprite } from "@/components/ui/sprite";
 import { IconArrow, IconDown } from "@/components/ui/icons";
 import { BRAND_ICONS } from "@/components/ui/brand-icons";
 import { btn } from "@/components/ui/styles";
@@ -16,7 +14,6 @@ const NOTE =
 
 export function Hero() {
   const { t } = useLang();
-  const reduced = useReducedMotion();
 
   // a aba também acompanha o idioma escolhido
   useEffect(() => {
@@ -58,13 +55,6 @@ export function Hero() {
           />
         </div>
       </figure>
-      <div className="hero__ground absolute inset-x-0 bottom-3 z-4" aria-hidden="true">
-        {reduced ? (
-          <div className="walker" style={{ transform: "translateX(32px)" }}>
-            <Sprite />
-          </div>
-        ) : null}
-      </div>
       <p className={cn(
           NOTE,
           "bottom-[120px] left-8 z-4 before:mb-3 before:block before:h-0.5 before:w-8 before:bg-accent-ink",

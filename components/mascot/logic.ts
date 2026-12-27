@@ -2,9 +2,11 @@
 
 import { CONFIG } from "./physics.ts";
 
-export type MascotState = "idle" | "walk" | "jump" | "fall" | "glide" | "land" | "build";
+export type MascotState = "idle" | "walk" | "jump" | "fall" | "glide" | "land" | "build" | "hidden";
 
 export type MascotEvent =
+  | { type: "hide" }
+  | { type: "show" }
   | { type: "scroll"; speed: number }
   | { type: "scrollStop" }
   | { type: "floorLost" }
@@ -19,7 +21,12 @@ export type MascotEvent =
   | { type: "buildEnd" };
 
 export function next(state: MascotState, event: MascotEvent): MascotState {
+  if (state === "hidden") return event.type === "show" ? "idle" : state;
   switch (event.type) {
+    case "hide":
+      return "hidden";
+    case "show":
+      return state;
     case "scroll":
       return Math.abs(event.speed) > CONFIG.fastScroll ? "glide" : state;
     case "scrollStop":

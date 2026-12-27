@@ -34,6 +34,9 @@ export const IconPlane = (p: IconProps) => (
 export const IconCheck = (p: IconProps) => (
   <svg {...base(p)}><path d="M5 12.5l4.5 4.5L19 7" /></svg>
 );
+export const IconMascot = ({ off, ...p }: IconProps & { off?: boolean }) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M3.5 10C8 10 12 8 14 4.5 15 7.5 17 9.5 20.5 10M9 13.5v.01M15 13.5v.01M9.5 16.5q2.5 1.5 5 0" />{off ? <path d="M3 3l18 18" /> : null}</svg>
+);
 export const IconMenu = (p: IconProps) => (
   <svg {...base(p)}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 );

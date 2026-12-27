@@ -27,6 +27,11 @@ export const CONFIG = {
   strollMinMs: 1200,
   strollMaxMs: 3000,
   strollMax: 220,
+  /** Parado (celular e movimento reduzido): largura do canto em que ele pode ficar. */
+  cornerReach: 96,
+  cornerGap: 8,
+  /** Encolhimento da tela, com um campo em foco, que indica teclado virtual aberto. */
+  keyboardMin: 120,
   width: 42,
   height: 48,
 } as const;
@@ -141,6 +146,15 @@ export function nearestX(spans: Span[], x: number): number | null {
 export function isStandable(s: Surface, view: View, size: Size): boolean {
   const visible = Math.min(s.r, view.w) - Math.max(s.l, 0);
   return visible >= CONFIG.minSurface && s.t - size.h >= view.top && s.t <= view.h;
+}
+
+/** Canto inferior livre para ficar parado. Mantém o lugar atual se puder; prefere a direita. */
+export function pickCorner(x: number | null, view: View, size: Size, zones: Rect[]): number | null {
+  const { cornerGap: gap, cornerReach: reach } = CONFIG;
+  const right = freeSpans(view.w - reach, view.w - gap, view.h, size, zones);
+  const left = freeSpans(gap, reach, view.h, size, zones);
+  if (x !== null && nearestX([...right, ...left], x) === x) return x;
+  return nearestX(right, view.w) ?? nearestX(left, 0);
 }
 
 /** Superfície mais próxima na horizontal; em empate, a mais baixa. Sem nenhuma, a borda da tela. */

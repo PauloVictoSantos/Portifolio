@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLang, type I18nKey, type Lang } from "@/lib/i18n";
+import { setMascotHidden, useMascotHidden } from "@/lib/mascot-visibility";
 import { SITE } from "@/content/site";
-import { IconMenu, IconMoon, IconSun } from "@/components/ui/icons";
+import { IconMascot, IconMenu, IconMoon, IconSun } from "@/components/ui/icons";
 import { btn } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +64,25 @@ function ThemeToggle() {
   );
 }
 
+/** Um botão só: ícone no menu largo, linha com texto no menu do celular. */
+function MascotToggle() {
+  const { t } = useLang();
+  const hidden = useMascotHidden();
+  const name = t(hidden ? "mascot.show" : "mascot.hide");
+  return (
+    <button
+      id="mascotToggle"
+      type="button"
+      title={name}
+      className="flex size-9 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-(--dur-fast) ease-standard hover:bg-surface-2 hover:text-ink max-nav:h-auto max-nav:w-full max-nav:justify-start max-nav:gap-3 max-nav:px-4 max-nav:py-3 max-nav:text-base/5 max-nav:font-medium"
+      onClick={() => setMascotHidden(!hidden)}
+    >
+      <IconMascot off={hidden} />
+      <span className="nav:sr-only">{name}</span>
+    </button>
+  );
+}
+
 export function Navbar() {
   const { t, lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
@@ -111,6 +131,9 @@ export function Navbar() {
               </a>
             </li>
           ))}
+          <li className="max-nav:border-t max-nav:border-border max-nav:pt-1">
+            <MascotToggle />
+          </li>
         </ul>
       </nav>
       <div className="flex items-center gap-2 justify-self-end">

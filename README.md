@@ -58,7 +58,9 @@ visual do design; pode ser trocado pelo original depois sem mudar as seções.
 
 - GSAP + ScrollTrigger para tudo ligado ao scroll (entrada das seções e pilha dos projetos);
   `useGSAP` com `scope` garante a limpeza.
-- `prefers-reduced-motion`: sem scrub, fades curtos, mascote parado.
+- `prefers-reduced-motion`: sem scrub, fades curtos, mascote parado em um canto livre e pirâmide já montada.
+- Mascote: não recebe clique, some quando não há espaço livre e pode ser escondido por um botão no menu
+  (escolha guardada em `localStorage`). No celular fica parado.
 - `ScrollTrigger.refresh()` após fontes e `load`.
 - Skip link, navegação completa por teclado, `aria-live` nos status do formulário,
   labels reais, foco visível em tudo.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { next, type MascotState } from "../components/mascot/logic.ts";
-import { airStep, CONFIG, freeSpans, launch, pickSpot, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
+import { next, type MascotEvent, type MascotState } from "../components/mascot/logic.ts";
+import { airStep, CONFIG, freeSpans, launch, pickCorner, pickSpot, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
 
 const VIEW = { w: 1366, h: 768, top: 76 };
 const SIZE = { w: CONFIG.width, h: CONFIG.height };
@@ -112,4 +112,35 @@ test("glide tem prioridade sobre todos os estados da base", () => {
   for (const s of all) assert.equal(next(s, { type: "scroll", speed: 5000 }), "glide");
   assert.equal(next("glide", { type: "build" }), "glide");
   assert.equal(next("fall", { type: "walk" }), "fall");
+});
+
+test("U8: escondido, só o evento de mostrar muda o estado", () => {
+  const others: MascotEvent[] = [
+    { type: "hide" },
+    { type: "scroll", speed: 5000 },
+    { type: "scrollStop" },
+    { type: "floorLost" },
+    { type: "noFloor" },
+    { type: "landed" },
+    { type: "landDone" },
+    { type: "walk" },
+    { type: "arrived" },
+    { type: "jump" },
+    { type: "apex" },
+    { type: "build" },
+    { type: "buildEnd" },
+  ];
+  for (const event of others) assert.equal(next("hidden", event), "hidden", event.type);
+  assert.equal(next("hidden", { type: "show" }), "idle");
+  const all: MascotState[] = ["idle", "walk", "jump", "fall", "glide", "land", "build"];
+  for (const s of all) assert.equal(next(s, { type: "hide" }), "hidden", s);
+});
+
+test("parado: canto direito, senão o esquerdo, senão nenhum; fica onde está se puder", () => {
+  const text = (l: number, r: number) => ({ l, r, t: 740, b: 760 });
+  const right = VIEW.w - CONFIG.cornerGap - SIZE.w / 2;
+  assert.equal(pickCorner(null, VIEW, SIZE, []), right);
+  assert.equal(pickCorner(40, VIEW, SIZE, []), 40);
+  assert.equal(pickCorner(right, VIEW, SIZE, [text(1000, 1366)]), CONFIG.cornerGap + SIZE.w / 2);
+  assert.equal(pickCorner(right, VIEW, SIZE, [text(0, 1366)]), null);
 });

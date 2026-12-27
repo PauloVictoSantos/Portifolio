@@ -183,7 +183,7 @@
   .walker.mascot .is-walking :is(.leg,.arm){animation-duration:.24s}
 
   .walker{position:absolute;left:0;bottom:100%;will-change:transform}
-  .walker.mascot{position:fixed;top:0;bottom:auto;z-index:900;pointer-events:none;transition:opacity var(--dur-base) var(--ease-standard)}
+  .walker.mascot{--safe-b:env(safe-area-inset-bottom,0px);position:fixed;top:0;bottom:auto;z-index:900;pointer-events:none;transition:opacity var(--dur-base) var(--ease-standard)}
   .walker.mascot.is-gone{opacity:0}
   .walker.mascot.is-hidden{visibility:hidden;transition:none}
   .walker.is-left .pf-sprite{transform:scaleX(-1)}
@@ -296,5 +296,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+  }
+  /* o mascote parado troca de lugar e de pose só com opacidade */
+  .walker.mascot {
+    transition-duration: var(--dur-base) !important;
   }
 }

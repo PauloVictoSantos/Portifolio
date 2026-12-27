@@ -8,6 +8,7 @@ import {
   type LayerId,
 } from "@/content/skills";
 import { useLang } from "@/lib/i18n";
+import { useMascotHidden } from "@/lib/mascot-visibility";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Reveal } from "@/components/interactions/reveal";
 import { computeLayout, usePyramid } from "@/components/interactions/use-pyramid";
@@ -37,6 +38,8 @@ const PLATFORM = "plat absolute h-0 border-t-2 border-ink";
 export function Skills() {
   const { t, lang } = useLang();
   const reduced = useReducedMotion();
+  const noMascot = useMascotHidden();
+  const ready = reduced || noMascot;
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const meRef = useRef<HTMLDivElement>(null);
@@ -46,7 +49,7 @@ export function Skills() {
   const [layer, setLayer] = useState<LayerId | null>(null);
 
   const layout = useMemo(() => computeLayout(), []);
-  const { isCubeLocked } = usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced });
+  const { isCubeLocked } = usePyramid({ wrapRef, stageRef, meRef, cubesRef, ready });
 
   const selectSkill = (name: string) => {
     setSel(name);
@@ -157,7 +160,7 @@ export function Skills() {
               className={btn("ghost", "sm", "-ml-4")}
               id="replay"
               type="button"
-              disabled={reduced}
+              disabled={ready}
             >
               <span>{t("skills.replay")}</span>
             </button>

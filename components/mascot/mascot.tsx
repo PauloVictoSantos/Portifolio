@@ -7,7 +7,9 @@
 
 import { useEffect, useRef } from "react";
 import { Sprite } from "@/components/ui/sprite";
-import { getPyramidPlay } from "@/lib/stage-link";
+import { isMascotHidden, subscribeMascot } from "@/lib/mascot-visibility";
+import { getPyramid, type StagePose } from "@/lib/stage-link";
+import { useMedia } from "@/lib/use-media";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { next, type MascotEvent, type MascotState } from "./logic.ts";
 import {
@@ -17,6 +19,7 @@ import {
   isStandable,
   launch,
   nearestX,
+  pickCorner,
   pickSpot,
   takeSteps,
   walkStep,
@@ -32,7 +35,8 @@ interface PageSurface extends Surface {
 
 /** Texto, links, botões, campos e imagens de projeto: o corpo não fica por cima. */
 const ZONES =
-  "main :is(a,button,input,textarea,label,h1,h2,h3,h4,p,dt,dd,li,small,span,svg[role=img],.pf-project img), .foot :is(a,span)";
+  "main :is(a,button,input,textarea,label,h1,h2,h3,h4,p,dt,dd,li,small,span,svg[role=img],.pf-project img), .foot :is(a,span), #navMenu :is(a,button)";
+const FIELD = "input,textarea,select,[contenteditable=true]";
 const TEXT = "h1,h2,h3,h4,p,dt,dd,li,small,span";
 const STATE_CLASS: Partial<Record<MascotState, string>> = {
   walk: "is-walking",
@@ -45,12 +49,15 @@ const STATE_CLASS: Partial<Record<MascotState, string>> = {
 export function Mascot() {
   const elRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  const small = useMedia("(max-width: 767.98px)");
+  /** Sem andar nem planar: fica em um canto livre e só troca de lugar com opacidade. */
+  const still = reduced || small;
 
   useEffect(() => {
     const el = elRef.current;
     const sp = el?.querySelector<SVGSVGElement>(".pf-sprite");
     const nav = document.getElementById("nav");
-    if (reduced || !el || !sp || !nav) return;
+    if (!el || !sp || !nav) return;
 
     const stage = document.getElementById("stage");
     const stageWrap = document.getElementById("stageWrap");
@@ -66,7 +73,7 @@ export function Mascot() {
     let floor: HTMLElement | null = null;
     let goalX = 0;
     let onArrive: (() => void) | null = null;
-    let away = false;
+    let away = true;
     let strolls = 0;
 
     let size = { w: CONFIG.width as number, h: CONFIG.height as number };
@@ -89,23 +96,27 @@ export function Mascot() {
 
     let stageVisible = false;
     let built = false;
+    let buildId = 0;
+    /** Maior altura visível com esta largura: menos que isso, com um campo em foco, é o teclado virtual. */
+    let tallest = { w: 0, h: 0 };
+    let keyboard = false;
     let debug: ReturnType<typeof import("./mascot-debug.ts").createMascotDebug> | null = null;
 
     /* ---------- leitura da página ---------- */
 
     function measure() {
-      const scale = innerWidth < 480 ? 0.75 : innerWidth < 1024 ? 0.88 : 1;
+      const scale = innerWidth < 768 ? 0.75 : innerWidth < 1024 ? 0.88 : 1;
       size = { w: CONFIG.width * scale, h: CONFIG.height * scale };
       view = {
         w: document.documentElement.clientWidth,
-        h: innerHeight,
+        h: innerHeight - (parseFloat(getComputedStyle(el!).getPropertyValue("--safe-b")) || 0),
         top: nav!.getBoundingClientRect().bottom,
       };
-      const k = (stage?.getBoundingClientRect().width ?? 600) / 600 || 1;
+      const seen = visualViewport ? visualViewport.height * visualViewport.scale : innerHeight;
+      tallest = { w: innerWidth, h: tallest.w === innerWidth ? Math.max(tallest.h, seen) : seen };
+      keyboard = tallest.h - seen > CONFIG.keyboardMin && !!document.activeElement?.matches(FIELD);
       sp!.style.width = `${size.w}px`;
       sp!.style.height = `${size.h}px`;
-      // o boneco da pirâmide é compensado para ficar do mesmo tamanho na troca
-      me?.style.setProperty("--f", (scale / k).toFixed(3));
     }
 
     const surfaceOf = (node: HTMLElement): PageSurface => {
@@ -178,8 +189,32 @@ export function Mascot() {
       el!.classList.toggle("is-gone", away);
     }
 
+    /** Sem lugar agora: some até a página parar em outro ponto. */
+    function vanish() {
+      floor = null;
+      show(false);
+      send({ type: "noFloor" });
+    }
+
+    /** Parado: fica no canto livre. Durante a rolagem só some; volta quando a página para. */
+    function toCorner() {
+      const x = scrolling ? null : pickCorner(away ? null : body.x, view, size, zones);
+      if (x === null) return vanish();
+      const moved = !away && x !== body.x;
+      floor = null;
+      body = { x, y: view.h, vx: 0, vy: 0 };
+      face = x > view.w / 2 ? -1 : 1;
+      if (moved) el!.animate([{ opacity: 0 }, { opacity: 1 }], CONFIG.fadeMs);
+      send({ type: "noFloor" });
+      draw(performance.now());
+      show(true);
+    }
+
     /** Escolhe o novo chão e cai nele. Longe demais, recomeça 160 px acima: nunca cai a página inteira. */
     function dropTo(target?: { el: HTMLElement; x: number }) {
+      if (state === "hidden") return;
+      if (keyboard) return vanish();
+      if (still) return toCorner();
       let x: number;
       let y: number;
       if (target) {
@@ -188,12 +223,7 @@ export function Mascot() {
         y = surfaceOf(target.el).t;
       } else {
         const spot = pickSpot(readSurfaces(), body.x, view, size, zones);
-        if (!spot) {
-          floor = null;
-          show(false);
-          send({ type: "noFloor" });
-          return;
-        }
+        if (!spot) return vanish();
         floor = spot.surface?.el ?? null;
         ({ x, y } = spot);
       }
@@ -213,12 +243,12 @@ export function Mascot() {
       readZones();
       const work = workSpot();
       if (work) {
-        const play = getPyramidPlay();
-        if (floor === work.el && !away && play) return startBuild(play);
+        const pyramid = getPyramid();
+        if (pyramid && (still || (floor === work.el && !away))) return startBuild(pyramid.play);
         return dropTo(work);
       }
-      const y = away ? null : floorY();
-      if (y === null) return dropTo();
+      const y = away || keyboard ? null : floorY();
+      if (y === null || still) return dropTo();
       const x = nearestX(spansHere(y), body.x);
       if (x === null || Math.abs(x - body.x) > CONFIG.strollMax) return dropTo();
       if (Math.abs(x - body.x) > 0.5) return walkTo(x);
@@ -286,19 +316,23 @@ export function Mascot() {
 
     /** Plataforma onde a montagem começa, quando a pirâmide está à vista e ainda não foi montada. */
     function workSpot(): { el: HTMLElement; x: number } | null {
-      if (!stageVisible || built || !plat || !getPyramidPlay()) return null;
+      if (!stageVisible || built || keyboard || !plat || !getPyramid()) return null;
       const top = surfaceOf(plat).t;
       if (top - size.h < view.top || top > view.h) return null;
       return { el: plat, x: stagePoint(130, 96).x };
     }
 
-    function startBuild(play: NonNullable<ReturnType<typeof getPyramidPlay>>) {
+    function startBuild(play: () => Promise<StagePose>) {
       send({ type: "build" });
       if (state !== "build") return;
       built = true;
+      const id = ++buildId;
+      // o boneco do palco é compensado para ficar do mesmo tamanho na troca
+      const k = stage!.getBoundingClientRect().width / 600;
+      me?.style.setProperty("--f", (size.w / CONFIG.width / k).toFixed(3));
       el!.classList.add("is-hidden"); // o boneco do palco assume, no mesmo lugar
       void play().then((pose) => {
-        if (!alive || state !== "build") return;
+        if (!alive || state !== "build" || id !== buildId) return;
         const p = stagePoint(pose.x, pose.y);
         body = { x: p.x, y: p.y, vx: 0, vy: 0 };
         face = pose.face;
@@ -313,9 +347,16 @@ export function Mascot() {
       });
     }
 
+    /** Interrompida no meio: a pirâmide fica pronta e o boneco do palco sai. */
+    function endBuild() {
+      buildId++;
+      getPyramid()?.finish();
+      el!.classList.remove("is-hidden");
+    }
+
     function leaveBuild() {
       if (state !== "build") return;
-      el!.classList.remove("is-hidden");
+      endBuild();
       readZones();
       floor = null;
       body = { ...body, y: Infinity };
@@ -363,7 +404,7 @@ export function Mascot() {
 
     function frame() {
       raf = 0;
-      if (!alive) return;
+      if (!alive || state === "hidden") return;
       const now = performance.now();
 
       // 1) leituras da página
@@ -375,7 +416,7 @@ export function Mascot() {
           dropTo();
         } else {
           body.y = y;
-          if (scrolling && !away && now - zonesAt > CONFIG.zoneCheckMs) {
+          if ((scrolling || now < followUntil) && !away && now - zonesAt > CONFIG.zoneCheckMs) {
             readZones();
             if (nearestX(spansHere(y), body.x) !== body.x) dropTo();
           }
@@ -399,7 +440,7 @@ export function Mascot() {
     }
 
     function wake() {
-      if (raf || !alive || document.hidden) return;
+      if (raf || !alive || document.hidden || state === "hidden") return;
       last = performance.now();
       acc = 0;
       raf = requestAnimationFrame(frame);
@@ -408,6 +449,7 @@ export function Mascot() {
     /* ---------- eventos do navegador ---------- */
 
     function onScroll() {
+      if (state === "hidden") return;
       const now = performance.now();
       const gap = now - lastScrollAt;
       // o primeiro evento depois de uma pausa não diz a velocidade: conta como 100 ms
@@ -419,8 +461,9 @@ export function Mascot() {
       scrolling = true;
       strolls = 1;
       window.clearTimeout(strollT);
+      if (still || keyboard) return wake();
       const before = state;
-      if (before === "build" && Math.abs(speed) > CONFIG.fastScroll) el!.classList.remove("is-hidden");
+      if (before === "build" && Math.abs(speed) > CONFIG.fastScroll) endBuild();
       send({ type: "scroll", speed });
       if (state === "glide" && before !== "glide") {
         const off = body.y > view.h || body.y - size.h < 0;
@@ -447,9 +490,10 @@ export function Mascot() {
     function onLayout() {
       window.clearTimeout(layoutT);
       layoutT = window.setTimeout(() => {
-        if (!alive || scrolling) return;
+        if (!alive || scrolling || state === "hidden") return;
         if (state === "idle") settle();
         else measure();
+        if (keyboard && state !== "build") vanish();
         followUntil = performance.now() + CONFIG.followMs;
         wake();
       }, CONFIG.layoutMs);
@@ -460,6 +504,34 @@ export function Mascot() {
         cancelAnimationFrame(raf);
         raf = 0;
       } else wake();
+    }
+
+    /** Botão do menu: esconder para tudo; mostrar recomeça de onde a página está. */
+    function onToggle() {
+      if (isMascotHidden()) {
+        if (state === "build") endBuild();
+        send({ type: "hide" });
+        show(false);
+        cancelAnimationFrame(raf);
+        raf = 0;
+        window.clearTimeout(strollT);
+        window.clearTimeout(layoutT);
+      } else if (state === "hidden") {
+        send({ type: "show" });
+        enter();
+      }
+    }
+
+    function enter() {
+      measure();
+      readZones();
+      scrolling = false;
+      lastY = scrollY;
+      strolls = 1;
+      built = false;
+      body = { ...body, y: Infinity }; // ainda não está na tela: entra caindo de perto
+      dropTo(workSpot() ?? undefined);
+      onLayout();
     }
 
     function onReplay() {
@@ -474,6 +546,12 @@ export function Mascot() {
     addEventListener("resize", onLayout);
     document.addEventListener("visibilitychange", onVisibility);
     replay?.addEventListener("click", onReplay);
+    // o que muda sem mexer na altura da página: abrir detalhe, menu, teclado virtual
+    document.addEventListener("click", onLayout);
+    document.addEventListener("focusin", onLayout);
+    document.addEventListener("focusout", onLayout);
+    visualViewport?.addEventListener("resize", onLayout);
+    const unsubscribe = subscribeMascot(onToggle);
     const ro = new ResizeObserver(onLayout);
     ro.observe(document.body);
     const mo = new MutationObserver(onLayout); // idioma e tema
@@ -498,15 +576,17 @@ export function Mascot() {
       });
     }
 
-    measure();
-    readZones();
+    if (isMascotHidden()) state = "hidden";
     el.dataset.mascotState = state;
-    strolls = 1;
-    body.y = Infinity; // ainda não está na tela: entra caindo de perto
-    dropTo();
+    if (state !== "hidden") enter();
 
     return () => {
+      // troca de modo com a página aberta: devolve o elemento como estava
+      if (state === "build") endBuild();
       alive = false;
+      sp.setAttribute("class", "pf-sprite");
+      sp.style.rotate = "";
+      el.className = "walker mascot is-gone";
       cancelAnimationFrame(raf);
       window.clearTimeout(strollT);
       window.clearTimeout(layoutT);
@@ -515,17 +595,20 @@ export function Mascot() {
       removeEventListener("resize", onLayout);
       document.removeEventListener("visibilitychange", onVisibility);
       replay?.removeEventListener("click", onReplay);
+      document.removeEventListener("click", onLayout);
+      document.removeEventListener("focusin", onLayout);
+      document.removeEventListener("focusout", onLayout);
+      visualViewport?.removeEventListener("resize", onLayout);
+      unsubscribe();
       ro.disconnect();
       mo.disconnect();
       io.disconnect();
       debug?.destroy();
     };
-  }, [reduced]);
-
-  if (reduced) return null;
+  }, [still]);
 
   return (
-    <div ref={elRef} className="walker mascot" aria-hidden="true">
+    <div ref={elRef} className="walker mascot is-gone" aria-hidden="true">
       <Sprite />
     </div>
   );

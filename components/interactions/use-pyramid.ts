@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { SKILLS, type Skill } from "@/content/skills";
-import { registerPyramidPlay, type StagePose } from "@/lib/stage-link";
+import { registerPyramid, type StagePose } from "@/lib/stage-link";
 
 /* Palco de 600×560 (escalado para caber no wrap). Pirâmide de baixo para cima. */
 const FLOOR = 540;
@@ -63,7 +63,8 @@ interface UsePyramidOptions {
   stageRef: RefObject<HTMLDivElement | null>;
   meRef: RefObject<HTMLDivElement | null>;
   cubesRef: RefObject<Map<string, HTMLButtonElement>>;
-  reduced: boolean;
+  /** Pirâmide já montada, sem o boneco: movimento reduzido ou mascote escondido. */
+  ready: boolean;
 }
 
 export interface PyramidApi {
@@ -73,7 +74,7 @@ export interface PyramidApi {
   play: () => Promise<StagePose>;
 }
 
-export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UsePyramidOptions): PyramidApi {
+export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, ready }: UsePyramidOptions): PyramidApi {
   const state = useRef({
     C: [] as CubeState[],
     thrown: [] as CubeState[],
@@ -247,7 +248,21 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
       });
       draw();
     }
-    // chamado pelo replay e pelo mascote: joga as caixas e devolve onde o boneco terminou
+    function finish() {
+      S.seq++;
+      S.held = null;
+      sp!.setAttribute("class", "pf-sprite");
+      me!.classList.remove("is-on");
+      S.C.forEach((c) => {
+        c.x = c.sx;
+        c.y = c.sy;
+        c.k = 1;
+        c.el.classList.remove("is-loose");
+        c.el.disabled = false;
+      });
+      draw();
+    }
+    // chamado pelo mascote: joga as caixas e devolve onde o boneco terminou
     async function play(): Promise<StagePose> {
       me!.classList.add("is-on");
       reset();
@@ -261,32 +276,20 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
 
-    if (reduced) {
-      S.cx = RIGHT_EDGE;
-      S.face = -1;
-      me.classList.add("is-on");
-      S.C.forEach((c) => {
-        c.x = c.sx;
-        c.y = c.sy;
-        c.k = 1;
-        c.el.disabled = false;
-      });
-      draw();
-    } else {
-      reset();
-    }
+    if (ready) finish();
+    else reset();
 
-    registerPyramidPlay(reduced ? null : play);
+    registerPyramid(ready ? null : { play, finish });
     playRef.current = play;
 
     return () => {
       S.seq++;
       ro.disconnect();
-      registerPyramidPlay(null);
+      registerPyramid(null);
       playRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
+  }, [ready]);
 
   const isCubeLocked = useCallback((name: string) => {
     const c = state.current.C.find((x) => x.skill.n === name);
