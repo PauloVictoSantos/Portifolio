@@ -109,10 +109,7 @@ export function Projects() {
                     sizes="(max-width: 767px) 100vw, 1200px"
                   />
                 ) : (
-                  <>
-                    <span className="pf-ph__label">{t("proj.ph")}</span>
-                    <b aria-hidden="true">{p.name}</b>
-                  </>
+                  <b aria-hidden="true">{p.name}</b>
                 )}
               </div>
               <div className="pf-project__body">
@@ -132,11 +129,7 @@ export function Projects() {
                       >
                         {t("proj.demo")} <IconExt />
                       </a>
-                    ) : (
-                      <span className="pf-btn pf-btn--soon pf-btn--sm" aria-disabled="true">
-                        {t("proj.soon")}
-                      </span>
-                    )}
+                    ) : null}
                     {p.repo ? (
                       <a
                         className="pf-btn pf-btn--secondary pf-btn--sm"

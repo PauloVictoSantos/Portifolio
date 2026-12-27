@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLang, type I18nKey, type Lang } from "@/lib/i18n";
+import { SITE } from "@/content/site";
 import { IconMenu, IconMoon, IconSun } from "@/components/ui/icons";
 
 /* tema como "external store": o atributo data-theme no <html> é a fonte da verdade */
@@ -74,10 +75,8 @@ export function Navbar() {
 
   return (
     <header className={`pf-nav${open ? " is-open" : ""}`} id="nav">
-      <a className="pf-nav__logo" href="#inicio" aria-label={t("nav.home")}>
-        <span className="pf-logo" title="Placeholder do logo">
-          LOGO
-        </span>
+      <a className="pf-nav__logo" href="#inicio">
+        {SITE.author}
       </a>
       {/* display:contents mantém a <ul> como filha direta do grid do header */}
       <nav aria-label={t("menu")} style={{ display: "contents" }}>

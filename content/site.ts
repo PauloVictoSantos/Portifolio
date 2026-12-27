@@ -1,4 +1,4 @@
-/** Dados do site — troque aqui pelos seus dados reais. */
+/** Dados do site. */
 
 export interface SocialLink {
   mono: string;
@@ -11,15 +11,15 @@ export const SITE = {
   description:
     "Portfólio de desenvolvedor de software — backend, frontend e testes.",
   /** Nome exibido no recibo de envio do formulário. */
-  author: "Seu Nome",
+  author: "Paulo Victor",
   /** Foto exibida no recibo de envio (arquivo em /public). */
-  authorPhoto: "/paulo.webp",
-  contactEmail: "seu@email.com",
-  /** Ex.: "/cv.pdf" em /public; vazio mostra aviso. */
+  authorPhoto: "/paulo-avatar.webp",
+  contactEmail: "paulovictorsantosvc@gmail.com",
+  /** Ex.: "/cv.pdf" em /public; vazio oculta o botão. */
   cvUrl: "",
   socials: [
-    { mono: "GH", label: "GitHub", href: "#" },
-    { mono: "IN", label: "LinkedIn", href: "#" },
-    { mono: "@", label: "E-mail", href: "mailto:seu@email.com" },
+    { mono: "GH", label: "GitHub", href: "https://github.com/PauloVictoSantos" },
+    { mono: "IN", label: "LinkedIn", href: "https://www.linkedin.com/in/paulovictorcs/" },
+    { mono: "@", label: "E-mail", href: "mailto:paulovictorsantosvc@gmail.com" },
   ] satisfies SocialLink[],
 } as const;

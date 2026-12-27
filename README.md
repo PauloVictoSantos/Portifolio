@@ -15,14 +15,14 @@ npx tsc --noEmit
 
 ## Variáveis de ambiente
 
-Copie `.env.example` para `.env.local`:
+Defina em `.env.local` (e no painel da Vercel):
 
 | Variável | Para quê | Obrigatória? |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | metadata/Open Graph | não (padrão localhost) |
-| `RESEND_API_KEY` + `CONTACT_TO_EMAIL` | envio real do formulário via Resend | não — sem elas o envio roda em modo demo (loga no servidor e retorna sucesso) |
+| `RESEND_API_KEY` | envio do formulário via Resend | **sim** — sem ela o formulário mostra erro |
+| `CONTACT_TO_EMAIL` | destino das mensagens | não (padrão: `contactEmail` em `content/site.ts`) |
 | `CONTACT_FROM_EMAIL` | remetente verificado no Resend | não |
-| `LIST_ENDPOINT` | lista "Receba meu CV" (POST JSON `{email}`) | não |
 
 A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 
@@ -32,14 +32,14 @@ A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 - `content/projects.ts` — projetos (descrições, stacks, links, capturas).
 - `content/skills.ts` — skills, camadas e textos.
 - `lib/i18n.tsx` — todos os textos PT/EN.
-- `public/paulo.webp` — foto do hero e do recibo (fundo transparente).
+- `public/paulo.webp` — foto do hero; `public/paulo-avatar.webp` — foto do recibo.
 
 ## Arquitetura
 
 ```
 app/layout.tsx            fonte (next/font Noto Sans), metadata, script de tema
 app/page.tsx              composição das seções (Server Component)
-app/actions/contact.ts    Server Actions (contato + lista)
+app/actions/contact.ts    Server Action do formulário de contato
 app/globals.css           tokens e CSS do design portados integralmente
 lib/gsap.ts               registro único de plugins + 3 eases do projeto
 lib/email.ts              ponto único de integração de e-mail (Resend via fetch)

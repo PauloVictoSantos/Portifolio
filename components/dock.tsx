@@ -72,7 +72,7 @@ export function Dock() {
         <div className="pf-chat__panel" id="chatPanel" hidden={!open}>
           <div className="pf-chat__head">
             <span className="pf-logo" style={{ width: 36, height: 36, fontSize: 11 }}>
-              EU
+              PV
             </span>
             <div>
               <b>{t("chat.title")}</b>

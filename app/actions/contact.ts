@@ -1,6 +1,6 @@
 "use server";
 
-import { sendContactEmail, subscribeEmail } from "@/lib/email";
+import { sendContactEmail } from "@/lib/email";
 
 export interface ContactState {
   status: "idle" | "success" | "error";
@@ -25,15 +25,4 @@ export async function sendContactMessage(
 
   const result = await sendContactEmail({ name, email, message });
   return result.ok ? { status: "success" } : { status: "error", error: "send" };
-}
-
-export interface ListState {
-  status: "idle" | "success" | "error";
-}
-
-export async function subscribeToList(_prev: ListState, formData: FormData): Promise<ListState> {
-  const email = String(formData.get("email") ?? "").trim();
-  if (!EMAIL_RE.test(email)) return { status: "error" };
-  const result = await subscribeEmail(email);
-  return { status: result.ok ? "success" : "error" };
 }

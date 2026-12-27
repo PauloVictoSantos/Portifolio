@@ -5,26 +5,20 @@ import { SITE } from "@/content/site";
 import { useLang } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Sprite } from "@/components/ui/sprite";
-import { toast } from "@/components/ui/toaster";
 import { IconArrow, IconDown } from "@/components/ui/icons";
 
 export function Hero() {
   const { t } = useLang();
   const reduced = useReducedMotion();
 
-  const onCv = (e: React.MouseEvent) => {
-    if (!SITE.cvUrl) {
-      e.preventDefault();
-      toast(t("cv.missing"));
-    }
-  };
-
   return (
     <section className="hero" id="inicio" aria-label={t("nav.home")}>
       <div className="hero__glow" aria-hidden="true" />
       <div className="hero__word-wrap">
         <div className="hero__word">
-          <h1 className="hero__word-in">PORTFÓLIO</h1>
+          <h1 className="hero__word-in">
+            <span>Paulo</span> <span>Victor</span>
+          </h1>
           <p
             className="hero__t hero__t2"
             dangerouslySetInnerHTML={{ __html: t("hero.t2") }}
@@ -70,14 +64,16 @@ export function Hero() {
             </a>
           ))}
         </nav>
-        <a
-          className="pf-btn pf-btn--secondary"
-          href={SITE.cvUrl || "#"}
-          download={SITE.cvUrl ? true : undefined}
-          onClick={onCv}
-        >
-          <IconDown /> CV
-        </a>
+        {SITE.cvUrl ? (
+          <a
+            className="pf-btn pf-btn--secondary"
+            href={SITE.cvUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <IconDown /> CV
+          </a>
+        ) : null}
         <a className="pf-btn pf-btn--primary" href="#contato">
           <span>{t("cta.talk")}</span> <IconArrow />
         </a>

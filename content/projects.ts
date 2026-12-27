@@ -15,7 +15,8 @@ export const PROJECTS: Project[] = [
   {
     name: "EcoRoots",
     tag: { pt: "IoT + IA", en: "IoT + AI" },
-    repo: "#",
+    demo: "https://eco-roots-dashboard.vercel.app/",
+    repo: "https://github.com/PauloVictoSantos/EcoRootsDashboard",
     skills: [
       ["TS", "TypeScript"],
       ["Re", "React"],
@@ -32,7 +33,7 @@ export const PROJECTS: Project[] = [
   {
     name: "A.U.R.A",
     tag: { pt: "Robótica · Acessibilidade", en: "Robotics · Accessibility" },
-    repo: "#",
+    demo: "https://aura-six-khaki.vercel.app/",
     skills: [
       ["Py", "Python"],
       ["C++", "C++"],
@@ -47,8 +48,7 @@ export const PROJECTS: Project[] = [
   {
     name: "Dopanima",
     tag: { pt: "Full-stack · CMS", en: "Full-stack · CMS" },
-    demo: "#",
-    repo: "#",
+    repo: "https://github.com/PauloVictoSantos/Dopanima",
     skills: [
       ["Nx", "Next.js"],
       ["TS", "TypeScript"],
@@ -60,18 +60,6 @@ export const PROJECTS: Project[] = [
     desc: {
       pt: "Blog com CMS próprio: painel de publicação, API e banco de dados — do schema ao deploy.",
       en: "A blog with its own CMS: publishing dashboard, API and database — from schema to deploy.",
-    },
-  },
-  {
-    name: "Pluton",
-    tag: { pt: "Projeto", en: "Project" },
-    skills: [
-      ["TS", "TypeScript"],
-      ["Re", "React"],
-    ],
-    desc: {
-      pt: "[Placeholder] Descreva o Pluton: o problema, o seu papel e o resultado.",
-      en: "[Placeholder] Describe Pluton: the problem, your role and the outcome.",
     },
   },
 ];
