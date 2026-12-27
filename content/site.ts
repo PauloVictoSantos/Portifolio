@@ -13,7 +13,7 @@ export const SITE = {
   /** Nome exibido no recibo de envio do formulário. */
   author: "Seu Nome",
   /** Foto exibida no recibo de envio (arquivo em /public). */
-  authorPhoto: "/portrait.webp",
+  authorPhoto: "/paulo.webp",
   contactEmail: "seu@email.com",
   /** Ex.: "/cv.pdf" em /public; vazio mostra aviso. */
   cvUrl: "",

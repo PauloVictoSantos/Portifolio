@@ -361,7 +361,7 @@ body{overflow-x:hidden}
 .hero__t1{left:var(--space-8);bottom:120px;z-index:4}
 .hero__t1::before{content:"";display:block;width:var(--space-8);height:var(--stroke-2);margin-bottom:var(--space-3);background:var(--accent-ink)}
 .hero__glow{position:absolute;left:50%;bottom:-10%;z-index:0;width:min(70vw,760px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--accent-glow),transparent);opacity:.55;pointer-events:none}
-.hero__portrait{position:absolute;left:50%;bottom:0;z-index:3;height:88%;aspect-ratio:1672/941;margin:0;transform:translateX(-60%);pointer-events:none}
+.hero__portrait{position:absolute;left:50%;bottom:0;z-index:3;height:88%;aspect-ratio:1344/756;margin:0;transform:translateX(-60%);pointer-events:none}
 .hero__portrait-in{position:relative;height:100%}
 .hero__portrait svg,.hero__portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
 .hero__portrait img{filter:grayscale(1);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14%);mask-image:linear-gradient(to bottom,transparent,#000 14%)}

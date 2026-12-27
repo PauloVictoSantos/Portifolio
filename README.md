@@ -32,7 +32,7 @@ A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 - `content/projects.ts` — projetos (descrições, stacks, links, capturas).
 - `content/skills.ts` — skills, camadas e textos.
 - `lib/i18n.tsx` — todos os textos PT/EN.
-- `public/portrait.webp` — retrato do hero (extraído do design original).
+- `public/paulo.webp` — foto do hero e do recibo (fundo transparente).
 
 ## Arquitetura
 
