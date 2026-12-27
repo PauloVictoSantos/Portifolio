@@ -178,6 +178,39 @@
   .pf-sprite.is-gliding .chute{display:inline;animation:pf-chute .15s var(--ease-out)}
   .pf-sprite .chute-top{fill:var(--accent);stroke:var(--ink);stroke-width:.8}
   .pf-sprite .chute-line{fill:none;stroke:var(--ink);stroke-width:.6}
+  /* poses do formulário: olhar, apontar, levar a carta, comemorar, triste e aceno */
+  .pf-sprite .mail,.pf-sprite .crumple,.pf-sprite .frown{display:none}
+  .pf-sprite .mail,.pf-sprite .crumple{fill:var(--bg);stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+  .pf-sprite .frown{fill:none;stroke:var(--gray-900);stroke-width:.9;stroke-linecap:round}
+  .pf-sprite .head{transform-origin:14px 14px}
+  .walker .pf-sprite{transition:translate .16s var(--ease-out)}
+  .walker .pf-sprite :is(.limb,.eye){transition:transform .16s var(--ease-out)}
+  .pf-sprite.is-running{rotate:8deg}
+  .is-left .pf-sprite.is-running{rotate:-8deg}
+  .walker.mascot .is-running :is(.leg,.arm){animation-duration:.14s}
+  .pf-sprite.is-watching .head{transform:rotate(9deg)}
+  .pf-sprite.is-watching .eye{transform:translate(.4px,1.1px)}
+  .pf-sprite.is-sitting{translate:0 28%}
+  .pf-sprite.is-sitting .leg-l{transform:rotate(-14deg)}
+  .pf-sprite.is-sitting .leg-r{transform:rotate(-26deg)}
+  .pf-sprite.is-pointing .arm-f{transform:rotate(var(--aim,-60deg)) translateY(4px)}
+  .pf-sprite.is-mailing .arm{display:none}
+  .pf-sprite.is-mailing :is(.arms-up,.mail){display:inline}
+  .pf-sprite.is-tapping .leg-r{transform-origin:16.5px 22px;animation:pf-tap .5s ease-in-out infinite}
+  .pf-sprite.is-cheering{animation:pf-cheer .6s ease-out 2}
+  .pf-sprite.is-cheering .arm{display:none}
+  .pf-sprite.is-cheering .arms-up{display:inline}
+  .pf-sprite.is-sad .head{transform:rotate(16deg) translateY(1px)}
+  .pf-sprite.is-sad .arm-b{transform:rotate(4deg) translateY(1.4px)}
+  .pf-sprite.is-sad .arm-f{transform:rotate(-8deg) translateY(1.4px)}
+  .pf-sprite.is-sad .smile{display:none}
+  .pf-sprite.is-sad :is(.frown,.crumple){display:inline}
+  .pf-sprite.is-waving .arm-f{animation:pf-wave .3s ease-in-out 3}
+  .mascot .confetti{position:absolute;left:50%;top:0;width:5px;height:7px;background:var(--accent-ink);opacity:0}
+  .mascot .confetti:nth-child(3n){background:var(--ink)}
+  .mascot .is-cheering~.confetti{animation:pf-confetti 1.1s ease-out both}
+  .mascot-balloon{position:fixed;left:0;top:0;z-index:900;pointer-events:none;width:max-content;max-width:min(240px,calc(100vw - 16px));padding:8px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;line-height:18px;font-weight:700;opacity:0;scale:.95;transition:opacity .16s var(--ease-out),scale .16s var(--ease-out)}
+  .mascot-balloon.is-open{opacity:1;scale:1}
   .walker .pf-sprite{transform-origin:50% 100%}
   .pf-sprite.is-landing{animation:pf-land .18s ease-out}
   .walker.mascot .is-walking :is(.leg,.arm){animation-duration:.24s}
@@ -194,6 +227,10 @@
 @keyframes pf-swing{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
 @keyframes pf-chute{from{transform:scale(.4,0)}to{transform:none}}
 @keyframes pf-land{0%{scale:1}35%{scale:1.15 .85}70%{scale:.97 1.05}100%{scale:1}}
+@keyframes pf-tap{0%,60%,100%{transform:rotate(-6deg)}30%{transform:rotate(-20deg) translateY(-1px)}}
+@keyframes pf-cheer{0%{translate:0 0;scale:1.08 .9}15%{scale:.92 1.1}50%{translate:0 -38%;scale:1}90%{translate:0 0;scale:1}100%{translate:0 0;scale:1.08 .9}}
+@keyframes pf-wave{0%,100%{transform:rotate(-85deg) translateY(4px)}50%{transform:rotate(-128deg) translateY(4px)}}
+@keyframes pf-confetti{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--cr))}}
 @keyframes pf-bob{from{transform:translateY(0)}to{transform:translateY(-.8px)}}
 @keyframes in-up-sm{from{opacity:0;transform:translateY(16px)}to{opacity:1}}
 @keyframes in-fade{from{opacity:0}to{opacity:1}}
@@ -300,5 +337,8 @@
   /* o mascote parado troca de lugar e de pose só com opacidade */
   .walker.mascot {
     transition-duration: var(--dur-base) !important;
+  }
+  .mascot .confetti {
+    display: none;
   }
 }

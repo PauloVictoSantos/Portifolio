@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { sendContactMessage } from "@/app/actions/contact";
+import { sendContactMessage, type ContactState } from "@/app/actions/contact";
+import { emitContact, type ContactField } from "@/lib/contact-link";
 import { SITE } from "@/content/site";
 import { useLang, type I18nKey } from "@/lib/i18n";
 import { Reveal } from "@/components/interactions/reveal";
@@ -12,11 +13,10 @@ import { cn } from "@/lib/utils";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
-type Field = "name" | "email" | "message";
-type FieldErrors = Partial<Record<Field, I18nKey>>;
-const FIELDS: Field[] = ["name", "email", "message"];
+type FieldErrors = Partial<Record<ContactField, I18nKey>>;
+const FIELDS: ContactField[] = ["name", "email", "message"];
 
-function check(field: Field, value: string): I18nKey | undefined {
+function check(field: ContactField, value: string): I18nKey | undefined {
   const text = value.trim();
   if (field === "name") return text ? undefined : "contact.errName";
   if (field === "message") return text ? undefined : "contact.errMsg";
@@ -55,13 +55,17 @@ export function Contact() {
       setNote(null);
       setStatus("idle");
       form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      emitContact({ type: "invalid", field: first });
       return;
     }
     setNote("contact.sending");
     setStatus("pending");
     window.clearTimeout(resetT.current);
+    emitContact({ type: "pending" });
 
-    const result = await sendContactMessage({ status: "idle" }, data);
+    // sem conexão ou servidor fora do ar, a chamada falha antes de haver resposta
+    const result = await sendContactMessage({ status: "idle" }, data).catch((): ContactState => ({ status: "error", error: "send" }));
+    emitContact({ type: result.status === "success" ? "sent" : "failed" });
     if (result.status === "success") {
       // só agora o avião voa (sucesso da Server Action)
       setStatus("sent");
@@ -76,18 +80,18 @@ export function Contact() {
   };
 
   // o erro some assim que o campo é corrigido
-  const recheck = (field: Field) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const recheck = (field: ContactField) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { value } = e.currentTarget;
     if (errors[field] && !check(field, value)) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
-  const fieldProps = (field: Field) => ({
+  const fieldProps = (field: ContactField) => ({
     name: field,
     required: true,
     "aria-invalid": errors[field] ? (true as const) : undefined,
     "aria-describedby": errors[field] ? `${field}Error` : undefined,
     onChange: recheck(field),
   });
-  const errorOf = (field: Field) => {
+  const errorOf = (field: ContactField) => {
     const key = errors[field];
     return key ? (
       <p className={ERROR} id={`${field}Error`}>

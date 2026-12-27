@@ -2,6 +2,7 @@
 
 export const CONFIG = {
   walkSpeed: 90,
+  runSpeed: 260,
   accel: 900,
   jumpHeight: 60,
   gravityUp: 2600,
@@ -32,6 +33,18 @@ export const CONFIG = {
   cornerGap: 8,
   /** Encolhimento da tela, com um campo em foco, que indica teclado virtual aberto. */
   keyboardMin: 120,
+  /** Quanto dura cada pose com fim marcado. */
+  pointMs: 2000,
+  sadMs: 2000,
+  cheerMs: 1200,
+  waveMs: 900,
+  talkMs: 4000,
+  /** Envio que passa disso ganha a fala de espera. */
+  slowMs: 4000,
+  flyMs: 1200,
+  returnMs: 600,
+  flyLift: 160,
+  balloonGap: 8,
   width: 42,
   height: 48,
 } as const;
@@ -92,10 +105,10 @@ export function airStep(body: Body, floorY: number): { body: Body; landed: boole
 }
 
 /** Um passo andando, com aceleração e freada. */
-export function walkStep(body: Body, targetX: number): { body: Body; arrived: boolean } {
+export function walkStep(body: Body, targetX: number, speed: number = CONFIG.walkSpeed): { body: Body; arrived: boolean } {
   const dt = CONFIG.stepMs / 1000;
   const dist = targetX - body.x;
-  const want = Math.sign(dist) * Math.min(CONFIG.walkSpeed, Math.sqrt(2 * CONFIG.accel * Math.abs(dist)));
+  const want = Math.sign(dist) * Math.min(speed, Math.sqrt(2 * CONFIG.accel * Math.abs(dist)));
   const change = Math.max(-CONFIG.accel * dt, Math.min(CONFIG.accel * dt, want - body.vx));
   const vx = body.vx + change;
   const x = body.x + vx * dt;
@@ -110,6 +123,40 @@ export function launch(body: Body, to: { x: number; y: number }): Body {
   const up = -vy / CONFIG.gravityUp;
   const down = Math.sqrt((2 * Math.max(0, CONFIG.jumpHeight + to.y - body.y)) / CONFIG.gravityDown);
   return { ...body, vy, vx: (to.x - body.x) / (up + down) };
+}
+
+/** Ponto do voo em arco entre dois lugares, sem passar acima de `top`; `k` vai de 0 a 1. */
+export function arc(from: { x: number; y: number }, to: { x: number; y: number }, k: number, top = -Infinity): { x: number; y: number } {
+  const mid = { x: (from.x + to.x) / 2, y: Math.max(top, Math.min(from.y, to.y) - CONFIG.flyLift) };
+  const at = (a: number, b: number, c: number) => (1 - k) ** 2 * a + 2 * (1 - k) * k * b + k ** 2 * c;
+  return { x: at(from.x, mid.x, to.x), y: at(from.y, mid.y, to.y) };
+}
+
+/** Canto superior esquerdo do balão: acima dele ou ao lado, dentro da tela e sem tocar em zona proibida. */
+export function placeBalloon(body: { x: number; y: number }, size: Size, balloon: Size, view: View, zones: Rect[]): { x: number; y: number } | null {
+  const gap = CONFIG.balloonGap;
+  const above = body.y - size.h - gap - balloon.h;
+  const beside = body.y - size.h;
+  const right = body.x + size.w / 2 + gap;
+  const left = body.x - size.w / 2 - gap - balloon.w;
+  const inside = (x: number) => Math.max(gap, Math.min(view.w - gap - balloon.w, x));
+  const options = [
+    { x: inside(body.x - balloon.w / 2), y: above },
+    { x: inside(body.x - size.w / 2), y: above },
+    { x: inside(body.x + size.w / 2 - balloon.w), y: above },
+    { x: right, y: beside },
+    { x: left, y: beside },
+  ];
+  return (
+    options.find(
+      ({ x, y }) =>
+        x >= gap &&
+        x + balloon.w <= view.w - gap &&
+        y >= view.top &&
+        y + balloon.h <= view.h &&
+        !zones.some((z) => z.l < x + balloon.w && z.r > x && z.t < y + balloon.h && z.b > y),
+    ) ?? null
+  );
 }
 
 /** Trechos em que ele cabe em pé na altura `y`, sem encostar em nenhuma zona proibida. */

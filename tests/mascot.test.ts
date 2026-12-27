@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { next, type MascotEvent, type MascotState } from "../components/mascot/logic.ts";
-import { airStep, CONFIG, freeSpans, launch, pickCorner, pickSpot, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
+import { airStep, arc, CONFIG, freeSpans, launch, pickCorner, pickSpot, placeBalloon, takeSteps, walkStep, type Body } from "../components/mascot/physics.ts";
 
 const VIEW = { w: 1366, h: 768, top: 76 };
 const SIZE = { w: CONFIG.width, h: CONFIG.height };
@@ -129,6 +129,17 @@ test("U8: escondido, só o evento de mostrar muda o estado", () => {
     { type: "apex" },
     { type: "build" },
     { type: "buildEnd" },
+    { type: "watch" },
+    { type: "blur" },
+    { type: "point" },
+    { type: "wave" },
+    { type: "talk" },
+    { type: "poke" },
+    { type: "poseDone" },
+    { type: "send" },
+    { type: "sent" },
+    { type: "failed" },
+    { type: "delivered" },
   ];
   for (const event of others) assert.equal(next("hidden", event), "hidden", event.type);
   assert.equal(next("hidden", { type: "show" }), "idle");
@@ -143,4 +154,58 @@ test("parado: canto direito, senão o esquerdo, senão nenhum; fica onde está s
   assert.equal(pickCorner(40, VIEW, SIZE, []), 40);
   assert.equal(pickCorner(right, VIEW, SIZE, [text(1000, 1366)]), CONFIG.cornerGap + SIZE.w / 2);
   assert.equal(pickCorner(right, VIEW, SIZE, [text(0, 1366)]), null);
+});
+
+test("U4: clique no mascote durante o envio não muda nada", () => {
+  assert.equal(next("carry", { type: "poke" }), "carry");
+  assert.equal(next("idle", { type: "poke" }), "talk");
+});
+
+test("U5: servidor confirma: entrega e depois comemora", () => {
+  const sent = next("carry", { type: "sent" });
+  assert.equal(sent, "deliver");
+  assert.equal(next(sent, { type: "delivered" }), "celebrate");
+  assert.equal(next("celebrate", { type: "poseDone" }), "idle");
+});
+
+test("U6: servidor recusa: triste, nunca comemora", () => {
+  const failed = next("carry", { type: "failed" });
+  assert.equal(failed, "sad");
+  for (const type of ["delivered", "sent", "failed"] as const) assert.equal(next(failed, { type }), "sad");
+  assert.equal(next(failed, { type: "poseDone" }), "idle");
+  assert.equal(next(failed, { type: "send" }), "carry"); // nova tentativa
+});
+
+test("U7: fala automática enquanto a pessoa digita é descartada", () => {
+  assert.equal(next("watch", { type: "talk" }), "watch");
+  assert.equal(next("point", { type: "talk" }), "point");
+});
+
+test("envio: espera o pouso, e nada de prioridade menor interrompe", () => {
+  for (const s of ["glide", "fall", "land", "jump"] as const) assert.equal(next(s, { type: "send" }), s);
+  for (const s of ["idle", "walk", "watch", "point", "build", "talk"] as const) assert.equal(next(s, { type: "send" }), "carry");
+  for (const s of ["carry", "deliver", "celebrate", "sad"] as const) {
+    assert.equal(next(s, { type: "scroll", speed: 9000 }), s);
+    assert.equal(next(s, { type: "floorLost" }), s);
+    assert.equal(next(s, { type: "noFloor" }), s);
+    assert.equal(next(s, { type: "watch" }), s);
+  }
+});
+
+test("voo: começa e termina nos pontos pedidos, em curva", () => {
+  const from = { x: 100, y: 500 };
+  const to = { x: 900, y: 400 };
+  assert.deepEqual(arc(from, to, 0), from);
+  assert.deepEqual(arc(from, to, 1), to);
+  assert.ok(arc(from, to, 0.5).y < 400);
+});
+
+test("balão: dentro da tela, fora das zonas, ou nenhum", () => {
+  const box = { w: 180, h: 34 };
+  const at = placeBalloon({ x: 1340, y: 768 }, SIZE, box, VIEW, [])!;
+  assert.ok(at.x + box.w <= VIEW.w && at.y + box.h <= 768 - SIZE.h);
+  const text = { l: 0, r: 1366, t: 660, b: 715 };
+  const side = placeBalloon({ x: 700, y: 768 }, SIZE, box, VIEW, [text])!;
+  assert.ok(side.y >= 715 || side.y + box.h <= 660);
+  assert.equal(placeBalloon({ x: 700, y: 768 }, SIZE, box, VIEW, [{ l: 0, r: 1366, t: 76, b: 768 }]), null);
 });

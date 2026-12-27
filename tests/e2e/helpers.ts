@@ -14,7 +14,7 @@ export async function open(page: Page, url = "/") {
 
 /** Rola e espera o navegador avisar que a rolagem terminou (evento real, fora do relógio). */
 export async function scrollTo(page: Page, top: number) {
-  await page.evaluate(
+  const ended = page.evaluate(
     (y) =>
       new Promise<void>((done) => {
         const max = document.documentElement.scrollHeight - innerHeight;
@@ -25,6 +25,8 @@ export async function scrollTo(page: Page, top: number) {
       }),
     top,
   );
+  // o Chrome às vezes não avisa quando a altura da página muda no meio da rolagem
+  await Promise.race([ended, page.waitForTimeout(3000)]);
 }
 
 /** Onde estão os pés e qual é o piso visível logo abaixo deles. */

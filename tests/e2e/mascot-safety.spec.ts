@@ -315,16 +315,26 @@ test("10.4: percorrer com Tab não prende nem rouba o foco", async ({ page }) =>
     () => [...document.querySelectorAll<HTMLElement>("a[href],button:not(:disabled),input,textarea,[tabindex='0']")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.tabIndex >= 0).length,
   );
   const visited: number[] = [];
-  let stolen = 0;
+  const stolen: string[] = [];
+  // número fixo por elemento: a posição na página muda com as animações do Nimbus
+  const idOf = (selector?: string) =>
+    page.evaluate((css) => {
+      const w = window as unknown as { ids?: Map<Element, number> };
+      const ids = (w.ids ??= new Map());
+      const e = css ? document.querySelector(css)! : document.activeElement!;
+      if (!ids.has(e)) ids.set(e, ids.size);
+      return { at: ids.get(e)!, name: `${e.tagName}#${e.id} ${e.textContent!.trim().slice(0, 20)}` };
+    }, selector);
   for (let i = 0; i < total + 30; i++) {
     await page.keyboard.press("Tab");
-    const now = await page.evaluate(() => [...document.querySelectorAll("*")].indexOf(document.activeElement!));
+    const now = await idOf();
     await page.clock.runFor(200);
-    if (now !== (await page.evaluate(() => [...document.querySelectorAll("*")].indexOf(document.activeElement!)))) stolen++;
-    if (visited.length > 10 && now === visited[0]) break;
-    visited.push(now);
+    const after = await idOf();
+    if (now.at !== after.at) stolen.push(`${now.name} -> ${after.name}`);
+    if (visited.length > 10 && now.at === visited[0]) break;
+    visited.push(now.at);
   }
-  expect(stolen).toBe(0);
-  const last = await page.evaluate(() => [...document.querySelectorAll("*")].indexOf(document.querySelector(".foot a")!));
+  expect(stolen).toEqual([]);
+  const last = (await idOf(".foot a")).at;
   expect(visited).toContain(last);
 });
