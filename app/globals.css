@@ -188,6 +188,8 @@
   .pf-sprite.is-running{rotate:8deg}
   .is-left .pf-sprite.is-running{rotate:-8deg}
   .walker.mascot .is-running :is(.leg,.arm){animation-duration:.14s}
+  .walker .pf-sprite.is-pointing .arm-f{transition-duration:.2s}
+  .walker .pf-sprite.is-sad .limb{transition-duration:.6s}
   .pf-sprite.is-watching .head{transform:rotate(9deg)}
   .pf-sprite.is-watching .eye{transform:translate(.4px,1.1px)}
   .pf-sprite.is-sitting{translate:0 28%}
@@ -217,7 +219,7 @@
   .pf-sprite.is-sleeping .leg-l{transform:rotate(-74deg)}
   .pf-sprite.is-sleeping .leg-r{transform:rotate(-86deg)}
   .pf-sprite.is-sleeping .head{transform:rotate(13deg) translateY(.6px)}
-  .pf-sprite.is-sleeping :is(.limb){transition-duration:.6s}
+  .pf-sprite.is-sleeping :is(.limb){transition-duration:.8s}
   .pf-sprite.is-sleeping :is(.eye,.smile){display:none}
   .pf-sprite.is-sleeping .lid{display:inline}
   .pf-sprite.is-sleeping .yawn{display:inline;animation:pf-yawn .8s ease-in-out both}
@@ -241,7 +243,13 @@
   .mascot-balloon.is-open{opacity:1;scale:1}
   .walker .pf-sprite{transform-origin:50% 100%}
   .pf-sprite.is-landing{animation:pf-land .18s ease-out}
-  .walker.mascot .is-walking :is(.leg,.arm){animation-duration:.24s}
+  .walker.mascot .is-walking :is(.leg,.arm){animation:pf-stride var(--step,.18s) linear infinite alternate}
+  .walker.mascot .is-walking :is(.leg-r,.arm-b){animation-direction:alternate-reverse}
+  .walker.mascot .is-walking .body-g{animation-duration:calc(var(--step,.18s)/2)}
+  /* parado: respira duas vezes, pisca uma, e fica imóvel */
+  .walker.mascot .is-idle .body-g{animation:pf-breathe 2.4s ease-in-out 2}
+  .walker.mascot .is-idle .eye{animation:pf-blink .12s ease-in-out 1 .3s}
+  .walker.mascot .pf-sprite.is-jumping{scale:.95 1.06}
 
   .walker{position:absolute;left:0;bottom:100%;will-change:transform}
   .walker.mascot{--safe-b:env(safe-area-inset-bottom,0px);position:fixed;top:0;bottom:auto;z-index:900;pointer-events:none;transition:opacity var(--dur-base) var(--ease-standard)}
@@ -253,6 +261,9 @@
 }
 
 @keyframes pf-swing{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes pf-stride{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}
+@keyframes pf-breathe{50%{transform:translateY(-.67px)}}
+@keyframes pf-blink{50%{scale:1 .1}}
 @keyframes pf-chute{from{transform:scale(.4,0)}to{transform:none}}
 @keyframes pf-land{0%{scale:1}35%{scale:1.15 .85}70%{scale:.97 1.05}100%{scale:1}}
 @keyframes pf-tap{0%,60%,100%{transform:rotate(-6deg)}30%{transform:rotate(-20deg) translateY(-1px)}}
@@ -373,3 +384,4 @@
     display: none;
   }
 }
+

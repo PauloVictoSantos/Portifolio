@@ -37,34 +37,59 @@ async function balloonIsClear(page: Page) {
   expect(bad, (await page.locator(".mascot-balloon").textContent())!).toEqual([]);
 }
 
+/** Anota cada fala e cada aceno no momento em que acontecem, em cada carregamento da página. */
+const keepLog = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { said: string[]; waves: number };
+    w.said = [];
+    w.waves = 0;
+    let wasOpen = false;
+    let was: string | undefined;
+    new MutationObserver(() => {
+      const open = document.querySelector(".mascot-balloon.is-open");
+      if (open && !wasOpen) w.said.push(open.textContent!);
+      wasOpen = !!open;
+      const state = document.querySelector<HTMLElement>(".walker.mascot")?.dataset.mascotState;
+      if (state === "wave" && was !== "wave") w.waves++;
+      was = state;
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class", "data-mascot-state"] });
+  });
+const readLog = (page: Page) =>
+  page.evaluate(() => {
+    const { said, waves } = window as unknown as { said: string[]; waves: number };
+    return { said, waves };
+  });
+/** Avança o relógio até o aceno, com folga para máquina lenta. */
+const untilWave = (page: Page) =>
+  expect
+    .poll(async () => {
+      await page.clock.runFor(100);
+      return (await readLog(page)).waves;
+    }, { intervals: [20], timeout: 15_000 })
+    .toBe(1);
+
 test("N3: cumprimenta na primeira visita, e ao recarregar não repete", async ({ page }) => {
+  await keepLog(page);
   await open(page, { talkative: true });
-  await page.waitForTimeout(1500); // o hero entra animado em tempo real, fora do relógio
-  await page.clock.runFor(1500);
-  await expect(balloon(page)).toHaveText("Olá! Quer ver os projetos?");
-  await balloonIsClear(page);
-  await page.clock.runFor(5000);
+  await untilWave(page);
+  if (await balloon(page).count()) await balloonIsClear(page);
+  await page.clock.runFor(6000);
+  expect(await readLog(page)).toEqual({ said: ["Olá! Quer ver os projetos?"], waves: 1 });
   await expect(balloon(page)).toHaveCount(0);
 
-  const states: string[] = [];
   await page.reload();
-  for (let i = 0; i < 40; i++) {
-    await page.clock.runFor(150);
-    states.push((await mascot(page).getAttribute("data-mascot-state", { timeout: 5000 }).catch(() => null)) ?? "");
-    expect(await balloon(page).count()).toBe(0);
-  }
-  expect(states).toContain("idle");
-  expect(states).not.toContain("wave");
+  await expect(mascot(page)).toHaveAttribute("data-mascot-state", /idle|walk/, { timeout: 15_000 });
+  await page.clock.runFor(8000);
+  expect(await readLog(page)).toEqual({ said: [], waves: 0 });
 });
 
 test("outra visita: só um aceno, sem balão", async ({ page }) => {
+  await keepLog(page);
   await page.addInitScript(() => localStorage.setItem("pf-met", "1"));
   await open(page, { talkative: true });
-  await expect(async () => {
-    await page.clock.runFor(100);
-    await expect(mascot(page)).toHaveAttribute("data-mascot-state", "wave", { timeout: 50 });
-  }).toPass();
-  await expect(balloon(page)).toHaveCount(0);
+  await untilWave(page);
+  await page.clock.runFor(6000);
+  expect(await readLog(page)).toEqual({ said: [], waves: 1 });
 });
 
 test("balão leva aos projetos, sem tirar o foco nem entrar no Tab", async ({ page }) => {

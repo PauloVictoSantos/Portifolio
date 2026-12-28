@@ -15,6 +15,7 @@ test("N1: do topo ao fim de uma vez, no chão em até 300 ms", async ({ page }) 
 });
 
 test("rolagem rápida: plana dentro da tela e pousa quando a rolagem para", async ({ page }) => {
+  test.slow(); // rolagens suaves em tempo real: leva 16 s sozinho
   await quiet(page);
   await page.goto("/");
   await expect(page.locator(".walker.mascot")).toHaveAttribute("data-mascot-state", /idle|walk/);
@@ -51,6 +52,39 @@ test("rolagem rápida: plana dentro da tela e pousa quando a rolagem para", asyn
   expect(log.states.join(" ")).toMatch(/glide fall land/);
   expect(log.outside).toBe(0);
   expect(log.landedMs).toBeLessThanOrEqual(400); // tempo real, com folga para a máquina de teste
+});
+
+test("roda do mouse: o paraquedas fica aberto entre um clique e outro", async ({ page }) => {
+  await open(page);
+  await page.mouse.move(700, 400);
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(".walker.mascot")!;
+    const w = window as unknown as { chuteOpened: number; chuteClosed: number };
+    w.chuteOpened = w.chuteClosed = 0;
+    let was = false;
+    new MutationObserver(() => {
+      const now = el.dataset.mascotState === "glide";
+      if (now && !was) w.chuteOpened++;
+      if (!now && was) w.chuteClosed++;
+      was = now;
+    }).observe(el, { attributes: true, attributeFilter: ["data-mascot-state"] });
+  });
+  await page.clock.pauseAt(Date.now() + 60_000); // o intervalo entre os cliques não depende da máquina
+  const y = await page.evaluate(() => scrollY);
+  for (let i = 1; i <= 6; i++) {
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(y + 300 * i);
+    await page.waitForTimeout(50); // o aviso de fim de rolagem vem do navegador, fora do relógio
+    await page.clock.runFor(120);
+    await expect(page.locator(".walker.mascot .chute")).toBeVisible();
+    const chute = (await page.locator(".walker.mascot .chute").boundingBox())!;
+    if (i > 3) expect(chute.x >= 0 && chute.x + chute.width <= page.viewportSize()!.width).toBe(true);
+  }
+  const count = () => page.evaluate(() => [(window as unknown as { chuteOpened: number }).chuteOpened, (window as unknown as { chuteClosed: number }).chuteClosed]);
+  expect(await count()).toEqual([1, 0]);
+  await page.clock.runFor(1000);
+  expect(await count()).toEqual([1, 1]);
+  await expect(page.locator(".walker.mascot .chute")).toBeHidden();
 });
 
 test("rolagem lenta: acompanha o piso sem escorregar", async ({ page }) => {
@@ -158,4 +192,35 @@ test("passeia sozinho com pausas: anda bastante, descansa e nunca passa de 5 s s
   expect(moving / 125).toBeLessThan(0.85); // também descansa
   expect(longest * 200).toBeLessThanOrEqual(5000);
   expect(distance).toBeGreaterThan(400);
+});
+
+test("20 trocas de seção: o número de listeners não cresce", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { listeners: number };
+    w.listeners = 0;
+    const { addEventListener: add, removeEventListener: remove } = EventTarget.prototype;
+    EventTarget.prototype.addEventListener = function (...args: Parameters<typeof add>) {
+      const options = args[2];
+      if (typeof options !== "object" || !options?.once) w.listeners++; // uso único some sozinho
+      return add.apply(this, args);
+    };
+    EventTarget.prototype.removeEventListener = function (...args: Parameters<typeof remove>) {
+      w.listeners--;
+      return remove.apply(this, args);
+    };
+  });
+  await open(page);
+  const visit = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      const id = ["sobre", "work", "projetos", "skills", "contato"][i % 5];
+      await scrollTo(page, await page.evaluate((s) => document.getElementById(s)!.getBoundingClientRect().top + scrollY, id));
+      await page.clock.runFor(300);
+    }
+    await scrollTo(page, 0);
+    await page.clock.runFor(1500);
+    await page.waitForTimeout(500);
+    return page.evaluate(() => (window as unknown as { listeners: number }).listeners);
+  };
+  const before = await visit(5); // o que carrega sob demanda já entrou
+  expect(await visit(20)).toBeLessThanOrEqual(before);
 });

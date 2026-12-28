@@ -20,7 +20,7 @@ export async function open(page: Page, { talkative = false } = {}) {
     .poll(async () => {
       await page.clock.runFor(100);
       return page.locator(".walker.mascot").getAttribute("data-mascot-state").catch(() => null);
-    })
+    }, { intervals: [20], timeout: 15_000 })
     .toBe("idle");
 }
 

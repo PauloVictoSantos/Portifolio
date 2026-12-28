@@ -10,8 +10,21 @@ export const CONFIG = {
   maxFall: 1400,
   fastScroll: 1500,
   scrollStopMs: 100,
+  /** Cada clique da roda do mouse termina uma rolagem: o paraquedas espera o próximo antes de fechar. */
+  chuteHoldMs: 220,
+  /** Até quando uma rolagem ainda é da roda: o navegador anima cada clique antes de avisar o fim. */
+  wheelMs: 500,
+  /** Distância da borda ao planar, em larguras do corpo: o paraquedas é mais largo que ele. */
+  chuteMargin: 0.9,
   dropHeight: 160,
   landMs: 180,
+  /** Abaixa antes de pular. */
+  crouchMs: 80,
+  /** Passo no ritmo da velocidade de passeio: o pé no chão não escorrega. */
+  stepSwingMs: 180,
+  /** Passagem de uma pose para outra; os braços param um pouco depois. */
+  blendMs: 160,
+  trailMs: 260,
   glideMs: 900,
   glideTilt: 6,
   glideFollow: 12,
