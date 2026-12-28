@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 const TOAST_EVENT = "pf-toast";
 
@@ -29,7 +30,15 @@ export function Toaster() {
   }, []);
 
   return (
-    <div className={`toast${on ? " is-on" : ""}`} role="status" aria-live="polite">
+    <div
+      className={cn(
+        "pointer-events-none fixed bottom-24 left-1/2 z-(--z-chat) -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-medium text-bg",
+        "transition-[opacity,translate] duration-(--dur-base) ease-spring",
+        on ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
+      )}
+      role="status"
+      aria-live="polite"
+    >
       {message}
     </div>
   );

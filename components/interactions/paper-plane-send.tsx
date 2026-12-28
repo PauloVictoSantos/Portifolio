@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { IconCheck, IconPlane } from "@/components/ui/icons";
+import { btn } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
 
 export type SendStatus = "idle" | "pending" | "sent" | "error";
 
@@ -53,22 +55,40 @@ export function PaperPlaneSend({
     };
   }, [status, reduced]);
 
+  const sending = phase !== "rest";
+  const done = phase === "done";
   const label =
     status === "pending" ? labelSending : status === "error" ? labelRetry : labelSend;
 
   return (
     <button
       ref={btnRef}
-      className={`pf-btn pf-btn--primary pf-send${phase === "flying" ? " is-sending" : ""}${phase === "done" ? " is-sending is-sent" : ""}`}
+      className={btn("primary", "md", cn("relative min-w-42 overflow-hidden", done && "bg-ink text-bg"))}
       type="submit"
       disabled={status === "pending" || status === "sent"}
       aria-busy={status === "pending"}
     >
-      <span className="pf-send__label">
-        <span className="pf-send__text">{label}</span>
-        <IconPlane ref={planeRef} className="pf-send__plane" />
+      {/* só um dos textos existe para o leitor de tela */}
+      <span aria-hidden={done} className={cn(
+          "inline-flex items-center gap-2 transition-opacity duration-(--dur-base) ease-standard",
+          done && "opacity-0",
+        )}>
+        <span className={cn(
+            "inline-block transition-[translate,opacity] duration-(--dur-base) ease-in",
+            sending && "-translate-y-[140%] opacity-0",
+          )}>{label}</span>
+        <IconPlane
+          ref={planeRef}
+          className={cn(
+            "transition-[transform,opacity] duration-(--dur-slower) ease-in",
+            sending && "[transform:translate(140px,-70px)_rotate(-18deg)_scale(.6)] opacity-0",
+          )}
+        />
       </span>
-      <span className="pf-send__done">
+      <span aria-hidden={!done} className={cn(
+          "absolute inset-0 inline-flex items-center justify-center gap-2 transition-[translate,opacity] duration-(--dur-slow)",
+          done ? "translate-y-0 opacity-100 ease-spring" : "translate-y-[120%] opacity-0 ease-out",
+        )}>
         <IconCheck /> <span>{labelSent}</span>
       </span>
     </button>
@@ -81,7 +101,10 @@ function flyPlane(source: SVGSVGElement | null): () => void {
   const src = source.getBoundingClientRect();
   const fly = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   fly.setAttribute("viewBox", "0 0 24 24");
-  fly.setAttribute("class", "pf-ico fly-plane");
+  fly.setAttribute(
+    "class",
+    "pointer-events-none fixed z-(--z-chat) size-4.5 fill-none stroke-current stroke-2 text-accent-ink [stroke-linecap:round] [stroke-linejoin:round]",
+  );
   fly.setAttribute("aria-hidden", "true");
   fly.innerHTML = source.innerHTML;
   fly.style.left = `${src.left}px`;
@@ -108,11 +131,9 @@ function flyPlane(source: SVGSVGElement | null): () => void {
   const trail = window.setInterval(() => {
     const r = fly.getBoundingClientRect();
     const d = document.createElement("span");
-    d.className = "pf-trail";
-    d.style.position = "fixed";
+    d.className = "pointer-events-none fixed z-(--z-chat) size-1 rounded-full bg-accent-ink";
     d.style.left = `${r.left + r.width / 2}px`;
     d.style.top = `${r.top + r.height / 2}px`;
-    d.style.zIndex = "1200";
     document.body.appendChild(d);
     d.animate(
       [

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { SKILLS, type Skill } from "@/content/skills";
-import { registerPyramidPlay, type StagePose } from "@/lib/stage-link";
+import { registerPyramid, type StagePose } from "@/lib/stage-link";
 
 /* Palco de 600×560 (escalado para caber no wrap). Pirâmide de baixo para cima. */
 const FLOOR = 540;
@@ -16,9 +16,9 @@ const VG = 6;
 const G = 1800;
 const ROW_SIZES = [6, 5, 3, 2, 1];
 const PILE = [
-  { x: 455, y: P - 60 },
-  { x: 434, y: P - 30 },
-  { x: 476, y: P - 30 },
+  { x: 455, y: P - 64 },
+  { x: 434, y: P - 32 },
+  { x: 476, y: P - 32 },
 ];
 /* bordas do vão entre as plataformas (236–364) e ponto de pegar na pilha */
 const LEFT_EDGE = 214;
@@ -63,7 +63,8 @@ interface UsePyramidOptions {
   stageRef: RefObject<HTMLDivElement | null>;
   meRef: RefObject<HTMLDivElement | null>;
   cubesRef: RefObject<Map<string, HTMLButtonElement>>;
-  reduced: boolean;
+  /** Pirâmide já montada, sem o boneco: movimento reduzido ou mascote escondido. */
+  ready: boolean;
 }
 
 export interface PyramidApi {
@@ -73,7 +74,7 @@ export interface PyramidApi {
   play: () => Promise<StagePose>;
 }
 
-export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UsePyramidOptions): PyramidApi {
+export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, ready }: UsePyramidOptions): PyramidApi {
   const state = useRef({
     C: [] as CubeState[],
     thrown: [] as CubeState[],
@@ -202,6 +203,7 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
       await frame(240, (k) => (c.y = c.sy - 12 * Math.sin(Math.PI * k)), id);
       await frame(150, (k) => (c.y = c.sy - 4 * Math.sin(Math.PI * k)), id);
       c.el.classList.remove("is-loose");
+      c.el.disabled = false;
     }
     async function run() {
       const id = ++S.seq;
@@ -242,47 +244,52 @@ export function usePyramid({ wrapRef, stageRef, meRef, cubesRef, reduced }: UseP
         c.k = 40 / CW;
         c.x = PILE[i].x;
         c.y = PILE[i].y;
+        c.el.disabled = true; // na pilha ainda não é clicável; a lista da camada já mostra a skill
       });
       draw();
     }
-    // chamado pelo replay e pelo mascote: joga as caixas e devolve onde o boneco terminou
-    async function play(): Promise<StagePose> {
-      me!.classList.add("is-on");
-      reset();
-      await run();
+    function finish() {
+      S.seq++;
+      S.held = null;
+      sp!.setAttribute("class", "pf-sprite");
       me!.classList.remove("is-on");
-      return { x: S.cx, y: S.cy, face: S.face };
-    }
-
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(wrap);
-
-    if (reduced) {
-      S.cx = RIGHT_EDGE;
-      S.face = -1;
-      me.classList.add("is-on");
       S.C.forEach((c) => {
         c.x = c.sx;
         c.y = c.sy;
         c.k = 1;
+        c.el.classList.remove("is-loose");
+        c.el.disabled = false;
       });
       draw();
-    } else {
+    }
+    // chamado pelo mascote: joga as caixas e devolve onde o boneco terminou
+    async function play(): Promise<StagePose> {
+      me!.classList.add("is-on");
       reset();
+      const id = S.seq + 1; // o número que run() vai usar
+      await run();
+      if (id === S.seq) me!.classList.remove("is-on"); // outra montagem já começou
+      return { x: S.cx, y: S.cy, face: S.face };
     }
 
-    registerPyramidPlay(reduced ? null : play);
+    // o observador já chama fit() antes da primeira pintura, sem forçar um cálculo de layout aqui
+    const ro = new ResizeObserver(fit);
+    ro.observe(wrap);
+
+    if (ready) finish();
+    else reset();
+
+    registerPyramid(ready ? null : { play, finish });
     playRef.current = play;
 
     return () => {
       S.seq++;
       ro.disconnect();
-      registerPyramidPlay(null);
+      registerPyramid(null);
       playRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
+  }, [ready]);
 
   const isCubeLocked = useCallback((name: string) => {
     const c = state.current.C.find((x) => x.skill.n === name);

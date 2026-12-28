@@ -1,6 +1,6 @@
 /**
- * Ponte entre a seção Skills (pirâmide) e o mascote livre.
- * A pirâmide registra o play(); o mascote consome quando chega ao palco.
+ * Ponte entre a seção Skills (pirâmide) e o mascote.
+ * A pirâmide registra os controles; o mascote usa quando chega ao palco ou quando é escondido.
  */
 
 export interface StagePose {
@@ -9,14 +9,19 @@ export interface StagePose {
   face: 1 | -1;
 }
 
-type PlayFn = () => Promise<StagePose>;
-
-let play: PlayFn | null = null;
-
-export function registerPyramidPlay(fn: PlayFn | null): void {
-  play = fn;
+export interface PyramidControls {
+  /** Joga as caixas uma a uma e devolve onde o boneco terminou. */
+  play: () => Promise<StagePose>;
+  /** Deixa a pirâmide pronta na hora, sem animação. */
+  finish: () => void;
 }
 
-export function getPyramidPlay(): PlayFn | null {
-  return play;
+let controls: PyramidControls | null = null;
+
+export function registerPyramid(next: PyramidControls | null): void {
+  controls = next;
+}
+
+export function getPyramid(): PyramidControls | null {
+  return controls;
 }

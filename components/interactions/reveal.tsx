@@ -1,45 +1,53 @@
 "use client";
 
-import { useRef, type ElementType, type ReactNode } from "react";
-import { gsap, useGSAP, EASES, MOTION_OK, REDUCED } from "@/lib/gsap";
+import { useEffect, useRef, type ElementType, type HTMLAttributes, type ReactNode } from "react";
 
-interface RevealProps {
+interface RevealProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
-  className?: string;
   as?: ElementType;
 }
 
-/** Entrada padrão das seções: fade + subida curta, disparada pelo scroll (uma vez). */
-export function Reveal({ children, className, as: Tag = "div" }: RevealProps) {
+/** Entrada padrão das seções: fade + subida curta quando o topo passa de 85% da tela (uma vez). */
+export function Reveal({ children, as: Tag = "div", ...rest }: RevealProps) {
   const ref = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
-      const el = ref.current;
-      if (!el) return;
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        gsap.from(el, {
-          autoAlpha: 0,
-          y: 32,
-          duration: 0.7,
-          ease: EASES.out,
-          scrollTrigger: { trigger: el, start: "top 85%", once: true },
-        });
-      });
-      mm.add(REDUCED, () => {
-        gsap.from(el, {
-          autoAlpha: 0,
-          duration: 0.3,
-          scrollTrigger: { trigger: el, start: "top 90%", once: true },
-        });
-      });
-    },
-    { scope: ref },
-  );
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // só opacidade: com visibility a seção sumiria do leitor de tela até a rolagem
+    el.style.opacity = "0";
+    let anim: Animation | undefined;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        // também aparece se a página já abriu abaixo daqui
+        if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
+        io.disconnect();
+        el.style.opacity = "";
+        anim = el.animate(
+          reduced
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { opacity: 0, transform: "translateY(32px)" },
+                { opacity: 1, transform: "none" },
+              ],
+          { duration: reduced ? 300 : 700, easing: "cubic-bezier(.165,.84,.44,1)" },
+        );
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+    io.observe(el);
+
+    return () => {
+      io.disconnect();
+      anim?.cancel();
+      el.style.opacity = "";
+    };
+  }, []);
 
   return (
-    <Tag ref={ref} className={className}>
+    <Tag ref={ref} {...rest}>
       {children}
     </Tag>
   );

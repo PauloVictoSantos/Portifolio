@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/interactions/reveal";
+import { eyebrow as eyebrowClass, secDesc, secHead, secTitle } from "@/components/ui/styles";
 
 interface SectionHeadProps {
   eyebrow: string;
@@ -8,10 +9,10 @@ interface SectionHeadProps {
 
 export function SectionHead({ eyebrow, title, desc }: SectionHeadProps) {
   return (
-    <Reveal className="sec-head">
-      <span className="eyebrow pf-label">{eyebrow}</span>
-      <h2 className="sec-title">{title}</h2>
-      {desc ? <p className="sec-desc">{desc}</p> : null}
+    <Reveal className={secHead}>
+      <span className={eyebrowClass}>{eyebrow}</span>
+      <h2 className={secTitle}>{title}</h2>
+      {desc ? <p className={secDesc}>{desc}</p> : null}
     </Reveal>
   );
 }

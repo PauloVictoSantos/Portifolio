@@ -1,19 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { SectionHead } from "@/components/sections/section-head";
 import { Reveal } from "@/components/interactions/reveal";
 import {
   CompareSlider,
   type CompareSliderHandle,
 } from "@/components/interactions/compare-slider";
 import { setupSwarm, type SwarmInstance } from "@/components/interactions/swarm-rebuild";
+import { SectionHead } from "@/components/sections/section-head";
+import { PlutoBlueprint } from "@/components/ui/pluto-blueprint";
+import { container, grid12, label, section } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
+
+const CARD =
+  "pf-bento__card relative flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-surface-1 p-6 max-lg:col-span-full max-md:rounded-lg max-md:p-4";
+const HEAD = "flex items-center justify-between gap-3 self-stretch text-ink-muted";
 
 /* ---------- conteúdo dos mockups (fonte da verdade para o Swarm Rebuild) ---------- */
 
+/** Texto fictício do Nimbus no idioma atual. */
+function useMock() {
+  const { lang } = useLang();
+  return (pt: string, en: string) => (lang === "en" ? en : pt);
+}
+
 function MockSite({ variant }: { variant: "wire" | "real" }) {
+  const m = useMock();
   const wire = variant === "wire";
   return (
     <div
@@ -27,20 +41,20 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
           <b data-sw="t">Nimbus</b>
         </span>
         <nav className="ms-links">
-          <a data-sw="t">Produto</a>
-          <a data-sw="d t">Preços</a>
-          <a data-sw="d t">Blog</a>
+          <span data-sw="t">{m("Produto", "Product")}</span>
+          <span data-sw="d t">{m("Preços", "Pricing")}</span>
+          <span data-sw="d t">Blog</span>
         </nav>
         <span className="ms-btn" data-sw="b t">
-          Entrar
+          {m("Entrar", "Log in")}
         </span>
       </header>
       <section className="ms-hero">
         <div className="ms-copy">
-          <h4 data-sw="t g">Seu negócio em um só painel</h4>
-          <p data-sw="t">Pedidos, clientes e estoque sincronizados com o app em tempo real.</p>
+          <div className="mock-title" data-sw="t g">{m("Seu negócio em um só painel", "Your business in one dashboard")}</div>
+          <p data-sw="t">{m("Pedidos, clientes e estoque sincronizados com o app em tempo real.", "Orders, customers and stock in sync with the app in real time.")}</p>
           <span className="ms-btn ms-btn--acc" data-sw="b t">
-            Começar grátis
+            {m("Começar grátis", "Start free")}
           </span>
         </div>
         <div className="ms-media" data-sw="b">
@@ -53,15 +67,15 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
       </section>
       <ul className="ms-cards">
         <li data-sw="b">
-          <small data-sw="t">Pedidos</small>
+          <small data-sw="t">{m("Pedidos", "Orders")}</small>
           <strong data-sw="t">128</strong>
         </li>
         <li data-sw="d">
-          <small data-sw="t">Clientes</small>
+          <small data-sw="t">{m("Clientes", "Customers")}</small>
           <strong data-sw="t">54</strong>
         </li>
         <li data-sw="d">
-          <small data-sw="t">Estoque</small>
+          <small data-sw="t">{m("Estoque", "Stock")}</small>
           <strong data-sw="t">312</strong>
         </li>
       </ul>
@@ -70,6 +84,7 @@ function MockSite({ variant }: { variant: "wire" | "real" }) {
 }
 
 function MockPhone() {
+  const m = useMock();
   return (
     <div className="mp" data-swarm-src="" aria-hidden="true">
       <header className="mp-top">
@@ -79,30 +94,31 @@ function MockPhone() {
         </span>
         <span className="mp-av" data-sw="b" />
       </header>
-      <h4 data-sw="t g">Olá, Ana</h4>
-      <p data-sw="t">3 pedidos aguardando</p>
+      <div className="mock-title" data-sw="t g">{m("Olá, Ana", "Hi, Ana")}</div>
+      <p data-sw="t">{m("3 pedidos aguardando", "3 orders waiting")}</p>
       <ul className="mp-list" data-sw="l">
         <li data-sw="b">
           <b data-sw="t">#1042</b>
-          <span data-sw="t">Pronto</span>
+          <span data-sw="t">{m("Pronto", "Ready")}</span>
         </li>
         <li data-sw="d">
           <b data-sw="t">#1043</b>
-          <span data-sw="t">Preparando</span>
+          <span data-sw="t">{m("Preparando", "Preparing")}</span>
         </li>
         <li data-sw="d">
           <b data-sw="t">#1044</b>
-          <span data-sw="t">Novo</span>
+          <span data-sw="t">{m("Novo", "New")}</span>
         </li>
       </ul>
       <span className="ms-btn ms-btn--acc mp-cta" data-sw="b t">
-        Novo pedido
+        {m("Novo pedido", "New order")}
       </span>
     </div>
   );
 }
 
 function MockTablet() {
+  const m = useMock();
   return (
     <div className="mt" data-swarm-src="" aria-hidden="true">
       <header className="mt-top">
@@ -111,45 +127,42 @@ function MockTablet() {
           <b data-sw="t">Nimbus</b>
         </span>
         <span className="ms-btn" data-sw="b t">
-          Exportar
+          {m("Exportar", "Export")}
         </span>
       </header>
-      <h4 data-sw="t g">Estoque</h4>
-      <p data-sw="t">Atualizado agora · 3 lojas</p>
+      <div className="mock-title" data-sw="t g">{m("Estoque", "Stock")}</div>
+      <p data-sw="t">{m("Atualizado agora · 3 lojas", "Updated now · 3 stores")}</p>
       <div className="mt-kpis">
         <div data-sw="b">
-          <small data-sw="t">Itens</small>
+          <small data-sw="t">{m("Itens", "Items")}</small>
           <strong data-sw="t">312</strong>
         </div>
         <div data-sw="d">
-          <small data-sw="t">Em falta</small>
+          <small data-sw="t">{m("Em falta", "Out of stock")}</small>
           <strong data-sw="t">8</strong>
         </div>
       </div>
       <ul className="mt-list" data-sw="l">
         <li data-sw="b">
-          <b data-sw="t">Café 500 g</b>
+          <b data-sw="t">{m("Café 500 g", "Coffee 500 g")}</b>
           <span data-sw="t">42</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Leite 1 L</b>
+          <b data-sw="t">{m("Leite 1 L", "Milk 1 L")}</b>
           <span data-sw="t">18</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Pão integral</b>
+          <b data-sw="t">{m("Pão integral", "Whole wheat bread")}</b>
           <span data-sw="t">9</span>
         </li>
         <li data-sw="d">
-          <b data-sw="t">Açúcar 1 kg</b>
+          <b data-sw="t">{m("Açúcar 1 kg", "Sugar 1 kg")}</b>
           <span data-sw="t">25</span>
         </li>
       </ul>
     </div>
   );
 }
-
-/* Blueprint de arquitetura — SVG estático do design (com pacotes animados via SMIL). */
-const BLUEPRINT_SVG = `<svg viewBox="0 0 760 330" role="img" aria-label="Arquitetura de backend: clientes, API Gateway, serviços, dados e operação"><rect class="zone" x="12" y="4" width="136" height="322" rx="10"/><text class="z-t" x="22" y="318">CLIENTES</text><rect class="zone" x="156" y="4" width="144" height="322" rx="10"/><text class="z-t" x="166" y="318">BORDA</text><rect class="zone" x="314" y="4" width="148" height="322" rx="10"/><text class="z-t" x="324" y="318">SERVIÇOS</text><rect class="zone" x="480" y="4" width="144" height="322" rx="10"/><text class="z-t" x="490" y="318">DADOS</text><rect class="zone" x="628" y="4" width="128" height="322" rx="10"/><text class="z-t" x="638" y="318">OPERAÇÃO</text><path id="bp-e0" class="edge" d="M136 115.0 H152.0 V167.0 H168"/><path id="bp-e1" class="edge" d="M136 219.0 H152.0 V167.0 H168"/><path id="bp-e2" class="edge" d="M288 167.0 H307.0 V69.0 H326"/><path id="bp-e3" class="edge" d="M288 167.0 H307.0 V167.0 H326"/><path id="bp-e4" class="edge" d="M450 69.0 H471.0 V53.0 H492"/><path id="bp-e5" class="edge" d="M450 167.0 H471.0 V53.0 H492"/><path id="bp-e6" class="edge" d="M450 167.0 H471.0 V123.0 H492"/><path id="bp-e7" class="edge" d="M450 167.0 H471.0 V193.0 H492"/><path id="bp-e8" class="edge" d="M450 265.0 H471.0 V265.0 H492"/><path id="bp-eq" class="edge" d="M492 193.0 H474 V265.0 H450"/><path id="bp-el" class="edge" d="M228 144 V14 H692 V100"/><path id="bp-ec" class="edge" d="M692 260 V304 H388 V288"/><g class="node" id="bp-app"><rect x="24" y="92" width="112" height="46" rx="8"/><text class="n-t" x="36" y="112">APP MOBILE</text><text class="n-s" x="36" y="128">iOS · Android</text></g><g class="node" id="bp-web"><rect x="24" y="196" width="112" height="46" rx="8"/><text class="n-t" x="36" y="216">SITE / PAINEL</text><text class="n-s" x="36" y="232">Next.js</text></g><g class="node is-core" id="bp-gw"><rect x="168" y="144" width="120" height="46" rx="8"/><text class="n-t" x="180" y="164">API GATEWAY</text><text class="n-s" x="180" y="180">REST · HTTPS</text></g><g class="node" id="bp-auth"><rect x="326" y="46" width="124" height="46" rx="8"/><text class="n-t" x="338" y="66">AUTH</text><text class="n-s" x="338" y="82">JWT · OAuth</text></g><g class="node" id="bp-core"><rect x="326" y="144" width="124" height="46" rx="8"/><text class="n-t" x="338" y="164">CORE API</text><text class="n-s" x="338" y="180">Node · NestJS</text></g><g class="node" id="bp-worker"><rect x="326" y="242" width="124" height="46" rx="8"/><text class="n-t" x="338" y="262">WORKER</text><text class="n-s" x="338" y="278">jobs · e-mails</text></g><g class="node" id="bp-pg"><rect x="492" y="30" width="120" height="46" rx="8"/><text class="n-t" x="504" y="50">POSTGRESQL</text><text class="n-s" x="504" y="66">dados principais</text></g><g class="node" id="bp-redis"><rect x="492" y="100" width="120" height="46" rx="8"/><text class="n-t" x="504" y="120">REDIS</text><text class="n-s" x="504" y="136">cache · sessões</text></g><g class="node" id="bp-queue"><rect x="492" y="170" width="120" height="46" rx="8"/><text class="n-t" x="504" y="190">FILA</text><text class="n-s" x="504" y="206">RabbitMQ</text></g><g class="node" id="bp-s3"><rect x="492" y="242" width="120" height="46" rx="8"/><text class="n-t" x="504" y="262">STORAGE</text><text class="n-s" x="504" y="278">S3 · arquivos</text></g><g class="node" id="bp-logs"><rect x="640" y="100" width="104" height="46" rx="8"/><text class="n-t" x="652" y="120">LOGS</text><text class="n-s" x="652" y="136">métricas · alertas</text></g><g class="node" id="bp-ci"><rect x="640" y="214" width="104" height="46" rx="8"/><text class="n-t" x="652" y="234">CI/CD</text><text class="n-s" x="652" y="250">GitHub Actions</text></g><circle class="pk" r="3"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#bp-e0"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="2.65s" repeatCount="indefinite"><mpath href="#bp-e1"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.1s" repeatCount="indefinite"><mpath href="#bp-e2"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.55s" repeatCount="indefinite"><mpath href="#bp-e3"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#bp-e4"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="2.65s" repeatCount="indefinite"><mpath href="#bp-e5"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.1s" repeatCount="indefinite"><mpath href="#bp-e6"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.55s" repeatCount="indefinite"><mpath href="#bp-e7"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#bp-e8"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#bp-eq"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#bp-el"/></animateMotion></circle><circle class="pk" r="3"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#bp-ec"/></animateMotion></circle></svg>`;
 
 /* ---------- seção ---------- */
 
@@ -200,10 +213,14 @@ export function Work() {
         // a tampa do laptop abre quando ele entra na tela; o Swarm começa depois
         io = new IntersectionObserver(
           (es) => {
-            if (!es[0].isIntersecting) return;
-            io?.disconnect();
-            setIoOpen(true);
-            runT = window.setTimeout(() => void site?.run(), 1000);
+            // só começa se a pessoa parar aqui: passando rápido, a animação rodaria fora da tela
+            window.clearTimeout(runT);
+            if (!es.at(-1)?.isIntersecting) return;
+            runT = window.setTimeout(() => {
+              io?.disconnect();
+              setIoOpen(true);
+              runT = window.setTimeout(() => void site?.run(), 1000);
+            }, 250);
           },
           { threshold: 0.4 },
         );
@@ -227,22 +244,26 @@ export function Work() {
   }, [reduced]);
 
   return (
-    <section className="sec" id="work">
-      <div className="container">
+    <section className={section} id="work">
+      <div className={container}>
         <SectionHead eyebrow={t("work.eyebrow")} title={t("work.title")} desc={t("work.desc")} />
-        <Reveal className="work">
-          <div className="pf-bento">
-            <article className="pf-bento__card bento-a">
-              <div className="pf-bento__head">
-                <span className="pf-label">
-                  <b>{t("work.site")}</b>
+        <Reveal>
+          <div className={cn(grid12, "gap-6 max-md:gap-4")}>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[1/9] justify-between")}>
+              <div className={HEAD}>
+                <span className={label}>
+                  <b className="text-ink">{t("work.site")}</b>
                 </span>
-                <span className="pf-label">{t("work.drag")}</span>
+                <span className={label}>{t("work.drag")}</span>
               </div>
-              <div className={`dv-laptop${lidOpen ? " is-open" : ""}`} ref={laptopRef}>
-                <div className="dv-laptop__lid">
+              <div className="my-auto w-full [perspective:1600px]" ref={laptopRef}>
+                <div className={cn(
+                    "relative mx-[7%] origin-bottom rounded-t-[14px] rounded-b-sm border border-border-strong bg-surface-3 px-[2.4%] pt-[2.4%] pb-[2.8%] transition-transform duration-1100 ease-out",
+                    "before:absolute before:top-[1%] before:left-1/2 before:size-[5px] before:-translate-x-1/2 before:rounded-full before:bg-border-strong",
+                    !lidOpen && "[transform:rotateX(-84deg)]",
+                  )}>
                   <CompareSlider
-                    className={`dv-laptop__screen${building ? " is-building" : ""}`}
+                    className={cn("@container aspect-16/10 rounded-[6px] bg-surface-2", building && "is-building")}
                     rootRef={compareRootRef}
                     apiRef={compareApiRef}
                     before={<MockSite variant="wire" />}
@@ -252,44 +273,44 @@ export function Work() {
                     ariaLabel={t("work.compare")}
                   />
                 </div>
-                <div className="dv-laptop__base" />
+                <div className="relative -mt-px h-3 rounded-t-[2px] rounded-b-xl border border-border-strong bg-[linear-gradient(var(--surface-3),var(--surface-2))] after:absolute after:-top-px after:left-[43%] after:h-[5px] after:w-[14%] after:rounded-b-[6px] after:border after:border-t-0 after:border-border-strong after:bg-surface-2" />
               </div>
             </article>
 
-            <article className="pf-bento__card bento-b">
-              <div className="pf-bento__head">
-                <span className="pf-label">
-                  <b>{t("work.mobile")}</b>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[9/13] items-center")}>
+              <div className={HEAD}>
+                <span className={label}>
+                  <b className="text-ink">{t("work.mobile")}</b>
                 </span>
               </div>
-              <div className="pf-phone" style={{ "--w": "min(200px,56vw)" } as CSSProperties}>
-                <span className="pf-phone__notch" />
-                <div className="pf-phone__screen" ref={phoneScreenRef}>
+              <div className="relative m-auto aspect-9/19 w-[min(200px,56vw)] rounded-[44px] border border-border-strong bg-surface-3 p-2.5 shadow-raised">
+                <span className="absolute top-2 left-1/2 z-3 h-4.5 w-[30%] -translate-x-1/2 rounded-full bg-bg" />
+                <div className="@container relative h-full overflow-hidden rounded-[34px] bg-surface-2" ref={phoneScreenRef}>
                   <MockPhone />
                 </div>
               </div>
             </article>
 
-            <article className="pf-bento__card bento-t">
-              <div className="pf-bento__head">
-                <span className="pf-label">
-                  <b>{t("work.tablet")}</b>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[1/5] items-center")}>
+              <div className={HEAD}>
+                <span className={label}>
+                  <b className="text-ink">{t("work.tablet")}</b>
                 </span>
               </div>
-              <div className="dv-tablet" style={{ "--w": "min(100%,280px)" } as CSSProperties}>
-                <div className="dv-tablet__screen" ref={tabletScreenRef}>
+              <div className="m-auto aspect-3/4 w-[min(100%,280px)] rounded-[22px] border border-border-strong bg-surface-3 p-[4.5%] shadow-raised">
+                <div className="@container relative h-full overflow-hidden rounded-xl bg-surface-2" ref={tabletScreenRef}>
                   <MockTablet />
                 </div>
               </div>
             </article>
 
-            <article className="pf-bento__card bento-d">
-              <div className="pf-bento__head">
-                <span className="pf-label">
-                  <b>Tech blueprint</b> · <span>{t("work.bp")}</span>
+            <article data-mascot-surface="card" className={cn(CARD, "col-[5/13]")}>
+              <div className={HEAD}>
+                <span className={label}>
+                  <b className="text-ink">{t("work.bp")}</b>
                 </span>
               </div>
-              <div className="pf-bp" dangerouslySetInnerHTML={{ __html: BLUEPRINT_SVG }} />
+              <PlutoBlueprint />
             </article>
           </div>
         </Reveal>

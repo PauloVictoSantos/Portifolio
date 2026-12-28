@@ -496,13 +496,17 @@ export function setupSwarm(screen: HTMLElement, opts: SwarmOptions): SwarmInstan
   screen.addEventListener("pointerleave", onLeave);
 
   let io: IntersectionObserver | null = null;
+  let startT = 0;
   if (auto) {
     io = new IntersectionObserver(
       (es) => {
-        if (es[0].isIntersecting) {
+        // espera a pessoa parar aqui; passando rápido, rodaria fora da tela
+        window.clearTimeout(startT);
+        if (!es.at(-1)?.isIntersecting) return;
+        startT = window.setTimeout(() => {
           io?.disconnect();
           void run();
-        }
+        }, 250);
       },
       { threshold: 0.5 },
     );
@@ -515,6 +519,7 @@ export function setupSwarm(screen: HTMLElement, opts: SwarmOptions): SwarmInstan
     hover = null;
     if (raf) cancelAnimationFrame(raf);
     io?.disconnect();
+    window.clearTimeout(startT);
     screen.removeEventListener("pointermove", onMove);
     screen.removeEventListener("pointerleave", onLeave);
     layer?.remove();

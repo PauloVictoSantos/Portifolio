@@ -1,6 +1,6 @@
 # Portfólio — Next.js
 
-Portfólio one-page convertido do design HTML original (`design-reference.html`, fonte da verdade) para Next.js App Router, fiel ao layout, aos tokens e às interações: Swarm Rebuild nos mockups, pirâmide de skills com o boneco arremessador, mascote livre que anda pela página, compare slider e avião de papel no envio.
+Portfólio one-page em Next.js (App Router) e Tailwind CSS, com pirâmide de skills montada pelo boneco, mascote que anda pela página e avião de papel no envio do formulário. O ponto de partida visual foi `design-reference.html`.
 
 ## Rodar
 
@@ -15,51 +15,55 @@ npx tsc --noEmit
 
 ## Variáveis de ambiente
 
-Copie `.env.example` para `.env.local`:
+Defina em `.env.local` (e no painel da Vercel):
 
 | Variável | Para quê | Obrigatória? |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | metadata/Open Graph | não (padrão localhost) |
-| `RESEND_API_KEY` + `CONTACT_TO_EMAIL` | envio real do formulário via Resend | não — sem elas o envio roda em modo demo (loga no servidor e retorna sucesso) |
+| `RESEND_API_KEY` | envio do formulário via Resend | **sim** — sem ela o formulário mostra erro |
+| `CONTACT_TO_EMAIL` | destino das mensagens | não (padrão: `contactEmail` em `content/site.ts`) |
 | `CONTACT_FROM_EMAIL` | remetente verificado no Resend | não |
-| `LIST_ENDPOINT` | lista "Receba meu CV" (POST JSON `{email}`) | não |
 
 A integração de e-mail fica isolada em `lib/email.ts` (ponto único).
 
 ## Personalizar
 
-- `content/site.ts` — nome, foto do recibo, e-mail, redes, URL do CV (coloque `cv.pdf` em `public/`).
-- `content/projects.ts` — projetos (descrições, stacks, links, capturas).
+- `content/site.ts` — endereço do site (`url`), nome, foto do recibo, e-mail, redes, URL do CV (coloque `cv.pdf` em `public/`).
+- `content/projects.ts` — projetos (textos, tecnologias, links, capturas em `public/projetos/`).
 - `content/skills.ts` — skills, camadas e textos.
 - `lib/i18n.tsx` — todos os textos PT/EN.
-- `public/paulo.webp` — foto do hero e do recibo (fundo transparente).
+- `public/paulo-hero.webp` — foto do hero (preto e branco e com o topo suavizado, feita a partir de `public/paulo.webp`); `public/paulo-avatar.webp` — foto do recibo.
 
 ## Arquitetura
 
 ```
 app/layout.tsx            fonte (next/font Noto Sans), metadata, script de tema
 app/page.tsx              composição das seções (Server Component)
-app/actions/contact.ts    Server Actions (contato + lista)
-app/globals.css           tokens e CSS do design portados integralmente
+app/actions/contact.ts    Server Action do formulário de contato
+app/globals.css           tema do Tailwind (tokens), estilos base e mascote
 lib/gsap.ts               registro único de plugins + 3 eases do projeto
 lib/email.ts              ponto único de integração de e-mail (Resend via fetch)
 lib/i18n.tsx              PT/EN (external store + useSyncExternalStore)
 components/sections/      uma por seção do design
-components/interactions/  swarm-rebuild, pirâmide, mascote, reveal,
-                          compare-slider e paper-plane-send*
-components/ui/            gooey-input (fornecido), ícones, sprite, toaster
+components/mascot/        lógica, física e desenho do mascote (depuração: ?mascote=debug)
+components/interactions/  pirâmide, reveal e paper-plane-send*
+components/ui/            styles.ts (classes repetidas), ícones, sprite, toaster...
 content/                  dados tipados (projetos, skills, site)
 ```
 
-\* `compare-slider` e `paper-plane-send` são equivalentes próprios dos componentes
+\* `paper-plane-send` é um equivalente próprio do componente
 Aceternity Pro (o registry exige `ACETERNITY_PRO_TOKEN`, não configurado), com o
-visual do design; podem ser trocados pelos originais depois sem mudar as seções.
+visual do design; pode ser trocado pelo original depois sem mudar as seções.
 
 ## Animações e acessibilidade
 
-- GSAP + ScrollTrigger para tudo ligado ao scroll (reveals e stack dos projetos);
+- GSAP + ScrollTrigger para tudo ligado ao scroll (entrada das seções e pilha dos projetos);
   `useGSAP` com `scope` garante a limpeza.
-- `prefers-reduced-motion`: sem scrub, fades curtos, mascote/swarm desativados.
+- `prefers-reduced-motion`: sem scrub, fades curtos, mascote parado em um canto livre e pirâmide já montada.
+- Mascote: não recebe clique, some quando não há espaço livre e pode ser escondido por um botão no menu
+  (escolha guardada em `localStorage`). No celular fica parado.
+- Falas do mascote em `components/mascot/speech.ts` (PT e EN, até 8 palavras). As automáticas aparecem uma vez por visita.
+- O formulário avisa o mascote por `lib/contact-link.ts` e nunca espera por ele: sucesso e erro são anunciados só pelo formulário.
+- Testes: `npm test` (lógica e física) e `npm run build && npm run test:e2e` (navegador, sem enviar e-mail de verdade).
 - `ScrollTrigger.refresh()` após fontes e `load`.
 - Skip link, navegação completa por teclado, `aria-live` nos status do formulário,
   labels reais, foco visível em tudo.

@@ -1,23 +1,23 @@
-import { SKILL_ICONS } from "@/content/skill-icons";
 import type { Skill } from "@/content/skills";
+import { cn } from "@/lib/utils";
 
-/** Ícone de tecnologia; o da AWS tem variantes claro/escuro trocadas via CSS. */
-export function SkillIcon({ skill }: { skill: Pick<Skill, "ic" | "mono"> }) {
-  if (skill.ic === "aws") {
-    return (
-      <>
-        {/* eslint-disable-next-line @next/next/no-img-element -- data URI minúsculo embutido */}
-        <img className="pf-cube__ico pf-ico-l" src={SKILL_ICONS.aws} alt="" />
-        {/* eslint-disable-next-line @next/next/no-img-element -- data URI minúsculo embutido */}
-        <img className="pf-cube__ico pf-ico-d" src={SKILL_ICONS.aws_d} alt="" />
-      </>
-    );
-  }
+/** Ícone de tecnologia (Devicon, licença MIT, em public/icones); os de uma cor só são invertidos no tema escuro. */
+export function SkillIcon({
+  skill,
+  className,
+}: {
+  skill: Pick<Skill, "ic" | "mono">;
+  /** Tamanho do ícone. */
+  className: string;
+}) {
+  const base = cn("block object-contain", className);
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- data URI minúsculo embutido
+    // eslint-disable-next-line @next/next/no-img-element -- SVG pequeno, não precisa de otimização
     <img
-      className={`pf-cube__ico${skill.mono ? " pf-ico-mono" : ""}`}
-      src={SKILL_ICONS[skill.ic]}
+      className={cn(base, skill.mono && "dark:invert")}
+      src={`/icones/${skill.ic}.svg`}
+      loading="lazy"
+      decoding="async"
       alt=""
     />
   );
